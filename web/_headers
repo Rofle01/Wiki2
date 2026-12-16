@@ -1,0 +1,5 @@
+/events/:slug/*.onnx
+  Cache-Control: public, max-age=31536000, immutable
+
+/shared/assets/*
+  Cache-Control: public, max-age=31536000, immutable

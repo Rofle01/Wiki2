@@ -1,0 +1,154 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-16T04:08:52+00:00",
+  "mode": "quick",
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "onnxruntime": "1.32.0"
+  },
+  "total_wall_sec": 42.04,
+  "engines": {
+    "balik": {
+      "engine": "balik",
+      "bot": "YABBY",
+      "model_file": "web/events/balik/yabby.onnx",
+      "model_kb": 681.8,
+      "seed": 42,
+      "games": 300,
+      "analytical_exact": {
+        "min_expected_moves": 15.56773,
+        "rho_star": 0.1350808,
+        "openings_per_1000_chests": 135.081,
+        "gold_L_max_prob_pct": 19.1596
+      },
+      "measured": {
+        "avg_moves": 14.963,
+        "gold_L_pct": 18.0,
+        "win_25_pct": 94.0,
+        "openings_per_1000_chests": 141.68,
+        "ms_per_move": 1.34
+      },
+      "wall_sec": 7.63
+    },
+    "okey": {
+      "engine": "okey",
+      "bot": "YANCI",
+      "model_file": "web/events/okey/yabby_okey.onnx",
+      "model_kb": 1740.7,
+      "seed": 42,
+      "games": 100,
+      "measured_hybrid_fast": {
+        "p_gold": {
+          "avg_score": 314.5,
+          "gold_pct": 11.0,
+          "silver_plus_pct": 67.0,
+          "ms_per_move": 5.401
+        },
+        "p_silver": {
+          "avg_score": 317.4,
+          "gold_pct": 10.0,
+          "silver_plus_pct": 77.0,
+          "ms_per_move": 6.384
+        }
+      },
+      "wall_sec": 15.93
+    },
+    "krali-yakala": {
+      "engine": "krali-yakala",
+      "bot": "YARGI",
+      "seed": 2026,
+      "games": 1000,
+      "measured_fast": {
+        "p_gold": {
+          "avg_score": 515.86,
+          "gold_pct": 42.4,
+          "silver_plus_pct": 85.5,
+          "over_650_pct": 13.6,
+          "ms_per_move": 0.161
+        },
+        "max_score": {
+          "avg_score": 517.42,
+          "gold_pct": 42.0,
+          "silver_plus_pct": 85.3,
+          "over_650_pct": 13.5,
+          "ms_per_move": 0.168
+        }
+      },
+      "wall_sec": 8.12
+    },
+    "kahin": {
+      "engine": "kahin",
+      "bot": "KÂHİN",
+      "seed_range": "0..499",
+      "games_total": 1000,
+      "opening_table_entries": 80,
+      "measured": {
+        "npc_starts": {
+          "avg_coins": 5.592,
+          "win_pct": 60.8,
+          "draw_pct": 12.8
+        },
+        "player_starts": {
+          "avg_coins": 4.564,
+          "win_pct": 39.6,
+          "draw_pct": 22.0
+        },
+        "combined_avg_coins": 5.078
+      },
+      "wall_sec": 6.45
+    },
+    "yutnori": {
+      "engine": "yutnori",
+      "bot": "YAZGI",
+      "model_file": "web/events/yutnori/yabby_yutnori.onnx",
+      "model_kb": 1695.7,
+      "seed": 20261214,
+      "games": 400,
+      "latency_batch12_ms": {
+        "mean": 0.157,
+        "p50": 0.153,
+        "p95": 0.189
+      },
+      "measured": {
+        "onnx_gold": {
+          "gold_pct": 34.0,
+          "silver_plus_pct": 62.25,
+          "win_pct": 70.0,
+          "avg_score": 140.18
+        },
+        "onnx_silver": {
+          "gold_pct": 32.25,
+          "silver_plus_pct": 78.5,
+          "win_pct": 83.25,
+          "avg_score": 167.88
+        }
+      },
+      "wall_sec": 2.6
+    },
+    "canavar-uclusu": {
+      "engine": "canavar-uclusu",
+      "bot": "YANKI",
+      "seed_range": "0..999",
+      "games": 1000,
+      "analytical_exact": {
+        "expected_turns_min_turns": 15.910296,
+        "gold_prob_pct": 85.187,
+        "silver_plus_prob_pct": 100.0
+      },
+      "measured": {
+        "exact_dp_gold": {
+          "gold_pct": 85.3,
+          "silver_plus_pct": 100.0,
+          "avg_turns": 15.921
+        },
+        "exact_dp_silver": {
+          "gold_pct": 85.3,
+          "silver_plus_pct": 100.0,
+          "avg_turns": 15.921
+        }
+      },
+      "wall_sec": 1.26
+    }
+  }
+}

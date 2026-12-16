@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YABBY — Kralı Yakala</title>
+  <link rel="icon" type="image/svg+xml" href="../../shared/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../shared/solver-theme.css" />
+  <style>
+    :root {
+      --bg-deep: #0e0b09;
+      --bg-warm: #19130f;
+      --card: rgba(26, 20, 16, 0.86);
+      --surface: rgba(38, 30, 24, 0.92);
+      --border: rgba(245, 158, 11, 0.18);
+      --text: #faf5ef;
+      --muted: #a89885;
+      --amber: #f59e0b;
+      --copper: #ea580c;
+      --jade: #10b981;
+      --red: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% -10%, #241911 0%, var(--bg-deep) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      overflow-x: hidden;
+    }
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app { width: 100%; max-width: 920px; position: relative; z-index: 2; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .logo-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; user-select: none; text-decoration: none; }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+    }
+    .logo-text {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fff7ed 15%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-switch {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .hub-pill {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .hub-pill:hover { color: var(--text); }
+    .hub-pill.active {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      color: #140c06;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 790px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Board Header */
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi-strip { display: flex; gap: 16px; flex-wrap: wrap; }
+    .kpi { display: flex; flex-direction: column; }
+    .kpi-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-size: 1.18rem; font-weight: 800; margin-top: 1px; }
+    .tier-Odulsuz { color: var(--muted); }
+    .tier-Bronz { color: #d97706; }
+    .tier-Gumus { color: #e2e8f0; }
+    .tier-Altin { color: #fbbf24; }
+
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn:hover:not(:disabled) { border-color: rgba(245, 158, 11, 0.45); background: rgba(54, 42, 33, 0.95); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-amber {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      border-color: transparent;
+      color: #140c06;
+    }
+    .btn-amber:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-apply {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      color: #031a12;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .btn-apply:hover:not(:disabled) { filter: brightness(1.08); }
+
+    /* Solver Bar */
+    .solver-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .solver-bar.show { display: flex; }
+    .solver-bar kbd {
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    /* Done Banner */
+    .done-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 13px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .done-banner.show { display: block; }
+    .done-banner strong { color: #fde68a; }
+
+    .section-lbl {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 9px;
+    }
+
+    /* 5x5 Board */
+    .board-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .ctk-board {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .cell {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      min-height: 74px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1.5px solid rgba(245, 158, 11, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.14s, box-shadow 0.14s, background 0.14s;
+      user-select: none;
+      padding: 4px;
+      overflow: hidden;
+    }
+    .cell:hover:not(.captured) {
+      transform: translateY(-2px);
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(52, 40, 31, 0.96);
+    }
+    .cell.captured {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.24), rgba(6, 78, 59, 0.42));
+      border-color: rgba(16, 185, 129, 0.55);
+      cursor: default;
+    }
+    .cell.captured.val-5 {
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.28), rgba(180, 83, 9, 0.42));
+      border-color: rgba(245, 158, 11, 0.7);
+    }
+    .cell.captured.val-6 {
+      background: linear-gradient(155deg, rgba(251, 191, 36, 0.34), rgba(234, 88, 12, 0.46));
+      border-color: #fbbf24;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+    }
+    .cell.seen {
+      background: rgba(34, 26, 21, 0.72);
+      border-style: dashed;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .cell.seen.val-5 {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+    .cell.seen.val-6 {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+    .cell.bingo-cell {
+      box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.75), 0 0 14px rgba(245, 158, 11, 0.28);
+    }
+    .cell.rec-cell {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 0 22px rgba(245, 158, 11, 0.42);
+      animation: recPulse 1.8s infinite;
+    }
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55), 0 0 18px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.7), 0 0 26px rgba(245, 158, 11, 0.6); }
+    }
+
+    .cell-coord {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: rgba(168, 152, 133, 0.65);
+    }
+    .cell-skull {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 0.76rem;
+      filter: drop-shadow(0 0 4px rgba(244, 63, 94, 0.7));
+    }
+    .cell-star {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 0.78rem;
+      color: #fbbf24;
+    }
+    .cell-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text);
+    }
+    .cell.seen .cell-val { opacity: 0.76; }
+    .cell.val-6 .cell-val { color: #fde68a; }
+    .cell.val-5 .cell-val { color: #fda4af; }
+    .cell.captured.val-5 .cell-val { color: #fde68a; }
+
+    .cell-sub {
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .cell-probs {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .prob-row {
+      display: flex;
+      gap: 4px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .p-five { color: #fb7185; }
+    .p-trap { color: #fbbf24; }
+    .p-king { color: #34d399; }
+    .p-safe { color: #6ee7b7; }
+
+    .badge-5 {
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 5px;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+    .badge-iso5 {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+    .badge-dead5 {
+      background: rgba(244, 63, 94, 0.24);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.55);
+    }
+    .badge-sure5 {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+    }
+
+    /* Hand Strip (12 cards) */
+    .hand-strip {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+    }
+    @media (max-width: 560px) { .hand-strip { grid-template-columns: repeat(6, 1fr); } }
+    .h-card {
+      height: 40px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .h-card.current {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      color: #140c06;
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(245, 158, 11, 0.4);
+    }
+    .h-card.used {
+      opacity: 0.28;
+      text-decoration: line-through;
+    }
+
+    /* Cell Picker Popover (Solver Mouse / Mobile) */
+    .picker-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 4, 0.55);
+      z-index: 40;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .picker-backdrop.show { display: flex; }
+    .picker-box {
+      background: #1c1510;
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.75);
+    }
+    .picker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .picker-group-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 8px 0 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .picker-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .pick-btn {
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .pick-btn:hover {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      color: #140c06;
+      border-color: transparent;
+    }
+    .pick-btn.skull-btn {
+      border-color: rgba(244, 63, 94, 0.42);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fda4af;
+    }
+    .pick-btn.skull-btn:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    /* Right Panel */
+    .rec-card {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.15), rgba(234, 88, 12, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .rec-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fbbf24;
+    }
+    .rec-main {
+      font-size: 1.24rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: #fff7ed;
+    }
+    .rec-reason {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .ctrl-stack { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .ctrl-stack select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--amber); width: 16px; height: 16px; cursor: pointer; }
+
+    .stats { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); }
+    .stat-row strong { color: var(--text); font-weight: 800; }
+    .meter {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-top: -4px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--amber), var(--jade));
+      transition: width 0.25s ease;
+    }
+
+    .moves-list { display: flex; flex-direction: column; gap: 6px; }
+    .move-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid rgba(245, 158, 11, 0.12);
+      font-size: 0.77rem;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .move-item:hover { border-color: rgba(245, 158, 11, 0.45); }
+    .move-item.top { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); }
+    .move-item .m-left { display: flex; flex-direction: column; }
+    .move-item .m-coord { font-weight: 800; color: var(--text); }
+    .move-item .m-why { font-size: 0.68rem; color: var(--muted); }
+    .move-item .m-val { font-weight: 800; color: #fbbf24; text-align: right; }
+
+    /* Info Box */
+    details.info-box {
+      margin-top: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 18px;
+    }
+    details.info-box summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fde68a;
+      user-select: none;
+    }
+    details.info-box .info-body {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    details.info-box .info-body strong { color: var(--text); }
+    details.info-box .info-body code {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fde68a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body data-event="krali-yakala">
+  <canvas id="ambientCanvas"></canvas>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="logo-group">
+        <a class="logo" href="../../index.html">
+          <div class="logo-icon">🦀</div>
+          <div class="logo-text">YABBY</div>
+        </a>
+        <nav class="hub-switch" aria-label="Oyun Seçici">
+          <a class="hub-pill" href="../balik/">Balık</a>
+          <a class="hub-pill" href="../okey/">Okey</a>
+          <a class="hub-pill active" href="./">Kralı Yakala</a>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <div class="tabs">
+          <button class="tab active" id="tabPlay" onclick="setMode('play')">Oyna</button>
+          <button class="tab" id="tabSolver" onclick="setMode('solver')">Çözücü</button>
+        </div>
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Saf JS • Hazır</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- SOL PANEL: 5x5 TAHTA -->
+      <div class="card">
+        <div class="board-head">
+          <div class="kpi-strip">
+            <div class="kpi">
+              <span class="kpi-lbl">Puan</span>
+              <span class="kpi-val" id="statScore">0</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">Eldeki Kart</span>
+              <span class="kpi-val" id="statHand" style="color:#fbbf24;">1</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">Sandık</span>
+              <span class="kpi-val tier-Odulsuz" id="statTier">Ödülsüz</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">5-Üçlü</span>
+              <span class="kpi-val" id="statTriples" style="font-size:1rem; color:var(--muted);">2300</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="btnUndo" onclick="undoMove()">Geri Al</button>
+            <button class="btn btn-amber" id="btnNew" onclick="resetCurrentMode()">Yeni Oyun</button>
+          </div>
+        </div>
+
+        <div class="solver-bar" id="solverBar">
+          <span>
+            <strong>5'li Set Hızlı Giriş:</strong> Kare üstüne gel + <kbd>1</kbd>–<kbd>5</kbd>/<kbd>K</kbd> (Kurukafa Yok) •
+            <kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>5</kbd>/<kbd>K</kbd> (💀 Kurukafa Var) •
+            Soluk karta tek tıkla yakala • <kbd>Z</kbd>/<kbd>⌫</kbd> Geri Al
+          </span>
+        </div>
+
+        <div class="done-banner" id="doneBanner"></div>
+
+        <div class="section-lbl">
+          <span>5×5 Kralı Yakala Tahtası</span>
+          <span id="bingoSummary">Bingo: 0 / 12 (+0p)</span>
+        </div>
+
+        <div class="board-wrap">
+          <div class="ctk-board" id="boardGrid"></div>
+        </div>
+
+        <div class="section-lbl">
+          <span>12 Kartlık Sabit El Sırası</span>
+          <span>5×1 → 2×2 → 2×3 → 1×4 → 1×5 → 1×K</span>
+        </div>
+        <div class="hand-strip" id="handStrip"></div>
+      </div>
+
+      <!-- SAĞ PANEL: ANALİZ & ÖNERİ -->
+      <aside class="card">
+        <div class="rec-card" id="recCard">
+          <div class="rec-label" id="recLabel">Önerilen Hamle</div>
+          <div class="rec-main" id="recMain">Hesaplanıyor...</div>
+          <div class="rec-reason" id="recReason"></div>
+        </div>
+
+        <div class="ctrl-stack">
+          <select id="objectiveSelect" onchange="recomputeAndRender()">
+            <option value="p_gold">Hedef: Altın (≥550)</option>
+            <option value="p_silver">Hedef: Gümüş (≥400)</option>
+            <option value="max_score">Hedef: Rekor / Maks. Puan</option>
+          </select>
+
+          <label class="toggle-row">
+            <span>Derin Analiz (M=64 CRN)</span>
+            <input type="checkbox" id="chkDeepMode" onchange="recomputeAndRender()" />
+          </label>
+
+          <button class="btn btn-apply" id="btnApply" onclick="applyBestMove()">Öneriyi Uygula</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-row"><span>Altın Olasılığı (≥550)</span><strong id="mGold" style="color:#fbbf24;">—</strong></div>
+          <div class="meter"><div class="meter-fill" id="barGold"></div></div>
+          <div class="stat-row"><span>Gümüş+ Olasılığı (≥400)</span><strong id="mSilver">—</strong></div>
+          <div class="meter"><div class="meter-fill" id="barSilver"></div></div>
+          <div class="stat-row"><span>Tahmini Toplam Puan</span><strong id="mEscore" style="color:var(--jade);">—</strong></div>
+        </div>
+
+        <div class="moves-wrap">
+          <div class="section-lbl" style="margin-bottom:8px;">
+            <span>Hamle Sıralaması</span>
+            <span id="solveMs"></span>
+          </div>
+          <div class="moves-list" id="movesList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <details class="info-box">
+      <summary>Strateji &amp; 2.300-Üçlü Kesin Bayes Notu</summary>
+      <div class="info-body">
+        <p><strong>Kesin Ortak Bayes Motoru:</strong> 5×5 tahtadaki olası tüm <code>C(25,3) = 2.300</code> adet <code>5</code> dizilimini tek bitwise geçişte (&lt; 0.1 ms) filtreler. Her kare için kesin <code>5%</code>, <code>Tuzak%</code> ve <code>K%</code> olasılıklarını hesaplar; <strong>İZOLE 5</strong> (komşusunda başka 5 olmayan, +50p güvenli hedef), <strong>ÖLÜ 5</strong> (bitişik 5 tuzağı) ve <strong>KESİN 5</strong> rozetlerini otomatik çıkarır.</p>
+        <p style="margin-top:6px;"><strong>5 → K Kesin Son Oyun DP &amp; Derin Analiz:</strong> <code>5</code> kartına geçildiğinde kalan <code>{1,2,3,4}</code> havuzundan yerine koymadan çekim dağılımı kesin 1D Sırt Çantası DP ile hesaplanarak optimal durma kararı verilir. <strong>Derin Analiz</strong> açıldığında en iyi 6 aday, kalan üçlülerle %100 tutarlı 64 gizli tahtada geleceği görmeyen (Non-Peeking) CRN simülasyonuyla değerlendirilir.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- Çözücü Modu Kompakt Seçici -->
+  <div class="picker-backdrop" id="pickerBackdrop" onclick="if(event.target===this) closePicker()">
+    <div class="picker-box">
+      <div class="picker-head">
+        <span id="pickerTitle">Kare Seçimi</span>
+        <button class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="closePicker()">Kapat</button>
+      </div>
+      <div class="picker-group-lbl">Kurukafa / Parlama YOK</div>
+      <div class="picker-row" id="pickerSafeRow"></div>
+      <div class="picker-group-lbl" style="color:#fda4af;">💀 Kurukafa / Parlama VAR (Komşuda 5)</div>
+      <div class="picker-row" id="pickerSkullRow"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 2. EXACT METIN2 CATCH THE KING RULES & 2,300-TRIPLE JOINT BAYES ENGINE
+    // =========================================================================
+    // Tuned weights synced 1:1 from krali_yakala/best_weights.json
+    const WEIGHTS = {
+      h1_ent: 52.3,
+      h1_pts: 0.0,
+      h1_find_k: 29.0,
+      h1_five_pen: 6.0,
+      h1_trap_bonus: -6.0,
+      h1_bingo_near: 2.0,
+      h1_use_opening: 0.0,
+      h2_ent: 24.5,
+      h2_pts: 0.6,
+      h2_keep: 19.9,
+      h2_trap_harvest: 58.8,
+      h2_five_pen: 32.0,
+      h2_known_pen: 65.0,
+      h2_bingo_near: 3.0,
+      h3_ent: 12.0,
+      h3_pts: 0.62,
+      h3_keep: 38.0,
+      h3_trap_harvest: 62.0,
+      h3_five_pen: 42.0,
+      h3_known_pen: 65.0,
+      h3_bingo_near: 4.5,
+      h4_ent: 0.0,
+      h4_pts: 1.0,
+      h4_keep: 31.0,
+      h4_trap_harvest: 78.0,
+      h4_five_pen: 79.0,
+      h4_known_danger: 18.0,
+      h4_known_safe_pen: 70.0,
+      h4_bingo_near: 6.0,
+      h4_hunt_k_bonus: 55.0
+    };
+
+  </script>
+  <script src="./engine.js"></script>
+  <script>
+    // =========================================================================
+    // 4. APPLICATION STATE & INTERACTIVE UI (OYNA | ÇÖZÜCÜ)
+    // =========================================================================
+    let appMode = "play"; // "play" | "solver"
+    let gameState = null;
+    let historyStack = [];
+    let currentBelief = null;
+    let currentRec = null;
+    let hoveredCell = -1;
+    let pickerCell = -1;
+
+    function createEmptyState(withBoard) {
+      const board = withBoard ? generateRandomBoard((Date.now() ^ (Math.random() * 0xFFFFFFFF)) >>> 0) : null;
+      let fm = 0;
+      if (board) for (let c = 0; c < 25; c++) if (board[c] === 5) fm |= 1 << c;
+      return {
+        handIdx: 0,
+        score: 0,
+        capturedMask: 0,
+        knownVal: Array(25).fill(null),
+        flash: Array(25).fill(null),
+        done: false,
+        board,
+        fivesMask: fm
+      };
+    }
+
+    function cloneState(st) {
+      return {
+        handIdx: st.handIdx,
+        score: st.score,
+        capturedMask: st.capturedMask,
+        knownVal: st.knownVal.slice(),
+        flash: st.flash.slice(),
+        done: st.done,
+        board: st.board,
+        fivesMask: st.fivesMask
+      };
+    }
+
+    function setMode(mode) {
+      appMode = mode;
+      document.getElementById("tabPlay").classList.toggle("active", mode === "play");
+      document.getElementById("tabSolver").classList.toggle("active", mode === "solver");
+      document.getElementById("solverBar").classList.toggle("show", mode === "solver");
+      resetCurrentMode();
+    }
+
+    function resetCurrentMode() {
+      closePicker();
+      historyStack = [];
+      gameState = createEmptyState(appMode === "play");
+      recomputeAndRender();
+    }
+
+    function undoMove() {
+      if (historyStack.length === 0) return;
+      closePicker();
+      gameState = historyStack.pop();
+      recomputeAndRender();
+    }
+
+    function playCellInPlayMode(c) {
+      if (gameState.done || ((gameState.capturedMask >> c) & 1)) return;
+      historyStack.push(cloneState(gameState));
+      const val = gameState.board[c];
+      const fl = ((gameState.fivesMask & (~gameState.capturedMask)) & NBR8[c]) !== 0;
+      applyObs(gameState, c, val, fl);
+      recomputeAndRender();
+    }
+
+    function applySolverInput(c, val, hasFlash) {
+      if (gameState.done || ((gameState.capturedMask >> c) & 1)) return;
+      historyStack.push(cloneState(gameState));
+      applyObs(gameState, c, val, hasFlash);
+      closePicker();
+      recomputeAndRender();
+    }
+
+    function onCellClick(c) {
+      if (gameState.done || ((gameState.capturedMask >> c) & 1)) return;
+      if (appMode === "play") {
+        playCellInPlayMode(c);
+        return;
+      }
+      // Solver mode: if cell was previously seen (knownVal !== null), 1-click plays current hand card against it!
+      if (gameState.knownVal[c] !== null && gameState.flash[c] !== null) {
+        applySolverInput(c, gameState.knownVal[c], gameState.flash[c]);
+      } else {
+        openPicker(c);
+      }
+    }
+
+    function openPicker(c) {
+      pickerCell = c;
+      document.getElementById("pickerTitle").textContent = `${cellDesc(c)} — Kart & Kurukafa`;
+      document.getElementById("pickerBackdrop").classList.add("show");
+    }
+
+    function closePicker() {
+      pickerCell = -1;
+      document.getElementById("pickerBackdrop").classList.remove("show");
+    }
+
+    function applyBestMove() {
+      if (!currentRec || !currentRec.best || gameState.done) return;
+      const c = currentRec.best.cell;
+      onCellClick(c);
+    }
+
+    function initPickerButtons() {
+      const safeRow = document.getElementById("pickerSafeRow");
+      const skullRow = document.getElementById("pickerSkullRow");
+      for (const v of [1, 2, 3, 4, 5, 6]) {
+        const b1 = document.createElement("button");
+        b1.className = "pick-btn";
+        b1.textContent = valLabel(v);
+        b1.onclick = () => { if (pickerCell !== -1) applySolverInput(pickerCell, v, false); };
+        safeRow.appendChild(b1);
+
+        const b2 = document.createElement("button");
+        b2.className = "pick-btn skull-btn";
+        b2.textContent = valLabel(v);
+        b2.onclick = () => { if (pickerCell !== -1) applySolverInput(pickerCell, v, true); };
+        skullRow.appendChild(b2);
+      }
+    }
+
+    // Keyboard Pro Mode for Solver (5'li Set Fast Input)
+    window.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+      if (e.key === "Escape") { closePicker(); return; }
+      if (e.key === "Backspace" || e.key === "z" || e.key === "Z") {
+        e.preventDefault();
+        undoMove();
+        return;
+      }
+      if (appMode !== "solver" || gameState.done) return;
+      const targetCell = pickerCell !== -1 ? pickerCell : hoveredCell;
+      if (targetCell === -1 || ((gameState.capturedMask >> targetCell) & 1)) return;
+
+      let val = 0;
+      if (e.code === "Digit1" || e.code === "Numpad1") val = 1;
+      else if (e.code === "Digit2" || e.code === "Numpad2") val = 2;
+      else if (e.code === "Digit3" || e.code === "Numpad3") val = 3;
+      else if (e.code === "Digit4" || e.code === "Numpad4") val = 4;
+      else if (e.code === "Digit5" || e.code === "Numpad5") val = 5;
+      else if (e.code === "Digit6" || e.code === "Numpad6" || e.code === "KeyK") val = 6;
+      if (val > 0) {
+        e.preventDefault();
+        applySolverInput(targetCell, val, e.shiftKey);
+      }
+    });
+
+    let ctkWorker = null;
+    let ctkReqId = 0;
+
+    if (typeof Worker !== "undefined") {
+      try {
+        ctkWorker = new Worker("./krali-yakala.worker.js");
+        ctkWorker.onmessage = (e) => {
+          const msg = e.data;
+          if (!msg || msg.type !== "result" || msg.requestId !== ctkReqId) return;
+          currentRec = msg.rec;
+          renderAll(document.getElementById("chkDeepMode").checked, false);
+        };
+        ctkWorker.onerror = () => {
+          if (ctkWorker) {
+            ctkWorker.terminate();
+            ctkWorker = null;
+          }
+        };
+        ctkWorker.postMessage({ type: "init", weights: WEIGHTS });
+      } catch (_) {
+        ctkWorker = null;
+      }
+    }
+
+    function recomputeAndRender() {
+      const myReq = ++ctkReqId;
+      currentBelief = computeBelief(gameState.knownVal, gameState.flash, null);
+      const obj = document.getElementById("objectiveSelect").value;
+      const deepMode = document.getElementById("chkDeepMode").checked;
+
+      if (!gameState.done) {
+        if (deepMode && ctkWorker) {
+          // Phase 1: Instant <1 ms fast preview (no blocking rollout)
+          const t0 = performance.now();
+          const hand = HAND_SEQUENCE[gameState.handIdx];
+          if (hand === KING_VAL || hand === 5) {
+            currentRec = evaluateBoardDecision(gameState, currentBelief, obj, false);
+            renderAll(deepMode, false);
+            return;
+          }
+          const { ranked } = rankFastMoves(gameState, currentBelief, obj);
+          const r0 = ranked[0];
+          currentRec = {
+            best: {
+              cell: r0.cell,
+              reason: (r0.reason ? r0.reason + " • " : "") + "Derin CRN hesaplanıyor...",
+              pGold: null, pSilver: null, p650: null, eScore: null
+            },
+            alts: ranked.slice(0, 5).map((r) => ({ cell: r.cell, reason: r.reason, heur: r.sc })),
+            ms: performance.now() - t0
+          };
+          renderAll(deepMode, true);
+
+          // Phase 2: Off-main-thread Deep CRN Rollout (M=64)
+          ctkWorker.postMessage({
+            type: "evaluate",
+            requestId: myReq,
+            state: {
+              handIdx: gameState.handIdx,
+              score: gameState.score,
+              capturedMask: gameState.capturedMask,
+              knownVal: gameState.knownVal.slice(),
+              flash: gameState.flash.slice(),
+              done: gameState.done
+            },
+            obj,
+            deepMode: true
+          });
+          return;
+        }
+        currentRec = evaluateBoardDecision(gameState, currentBelief, obj, deepMode);
+      } else {
+        currentRec = null;
+      }
+      renderAll(deepMode, false);
+    }
+
+    function renderAll(deepMode, isRefining = false) {
+      // KPIs
+      document.getElementById("statScore").textContent = gameState.score;
+      document.getElementById("statHand").textContent = gameState.done ? "Bitti" : valLabel(HAND_SEQUENCE[gameState.handIdx]);
+      const tier = chestTier(gameState.score);
+      const tierEl = document.getElementById("statTier");
+      tierEl.textContent = tier.label;
+      tierEl.className = "kpi-val " + tier.cls;
+      document.getElementById("statTriples").textContent = currentBelief.nValid;
+      document.getElementById("btnUndo").disabled = historyStack.length === 0;
+      document.getElementById("btnApply").disabled = gameState.done || !currentRec;
+      document.getElementById("statusText").textContent = deepMode
+        ? (isRefining ? "Saf JS • Derin Analiz Sürüyor..." : "Saf JS • Derin CRN (M=64)")
+        : "Saf JS • Hızlı (< 1 ms)";
+
+      // Bingo lines check
+      let completedLines = 0;
+      let bingoCellMask = 0;
+      for (let li = 0; li < 12; li++) {
+        const lm = BINGO_LINES[li];
+        if ((gameState.capturedMask & lm) === lm) {
+          completedLines++;
+          bingoCellMask |= lm;
+        }
+      }
+      document.getElementById("bingoSummary").textContent = `Bingo: ${completedLines} / 12 (+${completedLines * 10}p)`;
+
+      // Done Banner
+      const banner = document.getElementById("doneBanner");
+      if (gameState.done) {
+        const announce = gameState.score >= 650 ? " • 📢 Sunucu Duyurusu (≥650)!" : "";
+        banner.innerHTML = `<strong>Oyun Tamamlandı!</strong> Toplam Puan: <strong>${gameState.score}</strong> • Sandık: <strong>${tier.label}</strong> • Bingo: <strong>${completedLines}/12</strong>${announce}`;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+
+      // 5x5 Board
+      const grid = document.getElementById("boardGrid");
+      grid.innerHTML = "";
+      const recCell = currentRec && currentRec.best ? currentRec.best.cell : -1;
+
+      for (let c = 0; c < 25; c++) {
+        const div = document.createElement("div");
+        const isCap = ((gameState.capturedMask >> c) & 1) !== 0;
+        const kv = gameState.knownVal[c];
+        const fl = gameState.flash[c];
+        const isBingo = ((bingoCellMask >> c) & 1) !== 0;
+        const isRec = !gameState.done && c === recCell;
+
+        let cls = "cell";
+        if (isCap) cls += " captured val-" + kv;
+        else if (kv !== null) cls += " seen val-" + kv;
+        if (isBingo) cls += " bingo-cell";
+        if (isRec) cls += " rec-cell";
+        div.className = cls;
+
+        div.onmouseenter = () => { hoveredCell = c; };
+        div.onmouseleave = () => { if (hoveredCell === c) hoveredCell = -1; };
+        div.onclick = () => onCellClick(c);
+
+        let html = `<span class="cell-coord">${cellCoord(c)}</span>`;
+        if (fl === true) html += `<span class="cell-skull" title="Komşuda kapalı 5 var">💀</span>`;
+        else if (isRec) html += `<span class="cell-star" title="Önerilen Hamle">★</span>`;
+
+        if (isCap) {
+          html += `<div class="cell-val">${kv === KING_VAL ? "👑K" : kv}</div>`;
+          html += `<div class="cell-sub">+${CARD_POINTS[kv]}p</div>`;
+        } else if (kv !== null) {
+          html += `<div class="cell-val">${kv === KING_VAL ? "👑K" : kv}</div>`;
+          if (kv === 5) {
+            if (currentBelief.pIso5[c] >= 0.999) html += `<span class="badge-5 badge-iso5">İZOLE 5</span>`;
+            else if (currentBelief.pIso5[c] <= 0.001) html += `<span class="badge-5 badge-dead5">ÖLÜ 5</span>`;
+            else html += `<span class="badge-5 badge-sure5">KESİN 5</span>`;
+          } else {
+            const pt = Math.round(currentBelief.pTrap5[c] * 100);
+            html += `<div class="cell-sub">${pt > 0 ? `💀${pt}%` : "Güvenli"}</div>`;
+          }
+        } else {
+          // Unknown cell: show automatic 5 badges + live 5% / Tuzak% / K%
+          const pf = currentBelief.pFive[c];
+          const pi = currentBelief.pIso5[c];
+          const pt = currentBelief.pTrap5[c];
+          const pk = currentBelief.pVal[c][KING_VAL];
+
+          html += `<div class="cell-probs">`;
+          if (pf >= 0.999) {
+            if (pi >= 0.999) html += `<span class="badge-5 badge-iso5">İZOLE 5</span>`;
+            else if (pi <= 0.001) html += `<span class="badge-5 badge-dead5">ÖLÜ 5</span>`;
+            else html += `<span class="badge-5 badge-sure5">KESİN 5</span>`;
+          } else {
+            const pfPct = Math.round(pf * 100);
+            const ptPct = Math.round(pt * 100);
+            const pkPct = Math.round(pk * 100);
+            html += `<div class="prob-row">`;
+            if (pfPct > 0) html += `<span class="p-five">5:${pfPct}%</span>`;
+            if (ptPct > 0) html += `<span class="p-trap">💀${ptPct}%</span>`;
+            if (pfPct === 0 && ptPct === 0) html += `<span class="p-safe">Güvenli</span>`;
+            html += `</div>`;
+            if (pkPct > 0 && currentBelief.kingCell === -1) {
+              html += `<div class="prob-row"><span class="p-king">K:${pkPct}%</span></div>`;
+            }
+          }
+          html += `</div>`;
+        }
+
+        div.innerHTML = html;
+        grid.appendChild(div);
+      }
+
+      // 12-card Hand Strip
+      const strip = document.getElementById("handStrip");
+      strip.innerHTML = "";
+      for (let i = 0; i < HAND_SEQUENCE.length; i++) {
+        const hc = document.createElement("div");
+        hc.className = "h-card" + (i < gameState.handIdx ? " used" : (i === gameState.handIdx && !gameState.done ? " current" : ""));
+        hc.textContent = valLabel(HAND_SEQUENCE[i]);
+        strip.appendChild(hc);
+      }
+
+      // Right Panel Recommendation & Metrics
+      const recMain = document.getElementById("recMain");
+      const recReason = document.getElementById("recReason");
+      const mGold = document.getElementById("mGold");
+      const mSilver = document.getElementById("mSilver");
+      const mEscore = document.getElementById("mEscore");
+      const barGold = document.getElementById("barGold");
+      const barSilver = document.getElementById("barSilver");
+      const solveMs = document.getElementById("solveMs");
+      const movesList = document.getElementById("movesList");
+
+      if (!currentRec || !currentRec.best) {
+        recMain.textContent = "Oyun Bitti";
+        recReason.textContent = `Final Puan: ${gameState.score} (${tier.label})`;
+        const g = gameState.score >= 550 ? 100 : 0;
+        const s = gameState.score >= 400 ? 100 : 0;
+        mGold.textContent = `${g}%`;
+        mSilver.textContent = `${s}%`;
+        mEscore.textContent = `${gameState.score}`;
+        barGold.style.width = `${g}%`;
+        barSilver.style.width = `${s}%`;
+        solveMs.textContent = "";
+        movesList.innerHTML = "";
+        return;
+      }
+
+      const b = currentRec.best;
+      recMain.textContent = cellDesc(b.cell);
+      recReason.textContent = b.reason || "";
+      solveMs.textContent = `${currentRec.ms.toFixed(2)} ms`;
+
+      if (b.pGold !== null && b.pGold !== undefined) {
+        const gp = Math.round(b.pGold * 1000) / 10;
+        const sp = Math.round(b.pSilver * 1000) / 10;
+        mGold.textContent = `${gp.toFixed(1)}%`;
+        mSilver.textContent = `${sp.toFixed(1)}%`;
+        mEscore.textContent = `${Math.round(b.eScore)}`;
+        barGold.style.width = `${Math.min(100, gp)}%`;
+        barSilver.style.width = `${Math.min(100, sp)}%`;
+      } else {
+        mGold.textContent = "—";
+        mSilver.textContent = "—";
+        mEscore.textContent = "—";
+        barGold.style.width = "0%";
+        barSilver.style.width = "0%";
+      }
+
+      movesList.innerHTML = "";
+      for (let i = 0; i < currentRec.alts.length; i++) {
+        const mv = currentRec.alts[i];
+        const item = document.createElement("div");
+        item.className = "move-item" + (i === 0 ? " top" : "");
+        item.onclick = () => onCellClick(mv.cell);
+        const rightTxt = mv.pGold !== null && mv.pGold !== undefined
+          ? `${(mv.pGold * 100).toFixed(0)}% Altın • ${Math.round(mv.eScore)}p`
+          : `Skor ${mv.heur.toFixed(1)}`;
+        item.innerHTML = `
+          <div class="m-left">
+            <span class="m-coord">${i === 0 ? "★ " : ""}${cellCoord(mv.cell)}</span>
+            <span class="m-why">${mv.reason || ""}</span>
+          </div>
+          <div class="m-val">${rightTxt}</div>
+        `;
+        movesList.appendChild(item);
+      }
+    }
+
+    initPickerButtons();
+    resetCurrentMode();
+  </script>
+  <script src="../../shared/events.js"></script>
+  <script src="../../shared/solver-theme.js"></script>
+</body>
+</html>

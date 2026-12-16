@@ -1,0 +1,7 @@
+# Core numerical & inference stack (for running engines, tests, and benchmarks)
+numpy>=1.26.0
+onnxruntime>=1.18.0
+pytest>=8.0.0
+
+# Optional: GPU DP tablebase generation, distillation & RL training
+torch>=2.2.0

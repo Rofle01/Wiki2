@@ -1,0 +1,43 @@
+# Wiki2 — Metin2 Event Decision Engines (倚天2)
+
+> 100% client-side, zero-backend decision engines for 6 Metin2 mini-game events. Exact Dynamic Programming, Bayesian Belief Tracking, Expectimax, and distilled ONNX neural value networks running directly in the browser via WebAssembly and Web Workers.
+
+## Architecture & Guarantees
+- **Zero Backend / Zero Telemetry:** All inference runs locally in the user's browser (Cloudflare Pages static deployment from `web/`). No server calls, no game-client hooks, no memory reading, no automation.
+- **Single Source of Truth:** `web/shared/events.js` (`window.NEXUS_EVENTS`) drives the landing page, 3D showcase, and cross-solver navigation bar.
+- **Python-to-Web Parity:** Every web solver (`web/events/<slug>/`) is backed by a verified Python reference engine (`engines/<slug>/`), automated unit tests (`tests/`), and a static integrity validator (`scripts/validate_site.py`).
+
+## Active Solvers (6 Engines)
+
+1. **Balık Yapbozu (`YABBY`)** — `/events/balik/`
+   - **Algorithm:** Exact GPU Bellman DP over $2^{24}$ board states + True Dinkelbach renewal-reward optimization ($\rho^* = 0.1350808$), distilled into a 681.8 KB 2D Conv ResNet ONNX model (`yabby.onnx`) with 180° rotational Test-Time Augmentation (TTA).
+   - **Exact Analytical Optimum:** $E[\text{moves}] = 15.5677$, $P(\text{Gold L} \le 10) = 19.16\%$, $135.08$ openings / 1,000 chests.
+   - **Distilled ONNX Benchmark (2,000 games, seed=42):** $15.69$ avg moves, $18.45\%$ Gold L, $133.27$ openings / 1,000 chests, ~1.3–1.6 ms/move on CPU.
+
+2. **İmparatorluk Okeyi (`YANCI`)** — `/events/okey/`
+   - **Algorithm:** $S_3$ color-permutation-invariant neural value network (`yabby_okey.onnx`, 1.74 MB) outputting expected remaining score + 56-threshold survival CDF, paired with Exact Endgame DP for $u \le 6$ (fast) / $u \le 7$ (deep) and 1-ply CRN Expectimax in a Web Worker.
+   - **Hybrid Deep Benchmark (2,000 games, seed=42):** Gold ($\ge 400$) $12.60\%$ (`p_gold`), Silver+ ($\ge 300$) $78.55\%$ (`p_silver`), Avg Score $326.45$ (`e_rem`).
+
+3. **Kralı Yakala (`YARGI`)** — `/events/krali-yakala/`
+   - **Algorithm:** Exact joint Bayesian belief over all $\binom{25}{3} = 2{,}300$ five-card triples, Shannon entropy information gain, exact 1D Knapsack DP for Hand-5 optimal stopping (including trapped-King reveal), and Non-Peeking CRN Rollouts in a Web Worker.
+   - **Benchmark (20,000 fast / 2,000 deep games):** Fast `p_gold` $43.28\%$ Gold ($\ge 550$), avg $519.09$ (~0.2–0.5 ms/move); Deep `p_gold` $47.05\%$ Gold, avg $525.64$; Deep `max_score` avg $527.44$.
+
+4. **Kâhin Yarışması (`KÂHİN`)** — `/events/kahin/`
+   - **Algorithm:** Factorized exact Bayesian belief over 323 canonical black/white subsets + Exact Expectimax with score-difference clamping and target-coin pruning + precomputed 80-entry opening table (`opening_table.json`).
+   - **Benchmark (100,000 CRN games):** NPC-starts avg $5.5872$ coins ($61.61\%$ win rate vs $38.68\%$ random); `target_coins K=5` reaches $69.61\%$ win rate. Player-starts obeys the mathematical exchangeability theorem (all cards identical, avg $4.60$ coins).
+
+5. **Yutnori (`YAZGI`)** — `/events/yutnori/`
+   - **Algorithm:** Layered Bellman MDP solved over $190{,}474$ canonical board states (capturing shortcuts, Up-gi stacking, Job-gi captures, Back-do, and extra-throw fixed points), distilled into a 1.70 MB ONNX network (`yabby_yutnori.onnx`) with 1-step exact lookahead.
+   - **Benchmark (20,000 CRN games, seed=20261214):** Gold ($\ge 220$) $35.78\%$ (vs $35.94\%$ Exact MDP, gap $0.16\text{ pp}$); Silver+ ($\ge 150$) $79.35\%$ (vs $79.44\%$ Exact MDP, gap $0.09\text{ pp}$); batch-12 CPU latency $< 0.75\text{ ms}$.
+
+6. **Canavar Üçlüsü (`YANKI`)** — `/events/canavar-uclusu/`
+   - **Algorithm:** Exact canonical Bellman DP over 715 turn-start states and 6,159 intra-turn nodes for minimum expected turns, Gold ($\le 16$ turns), and Silver ($\le 24$ turns).
+   - **Exact Analytical Optimum (verified over 50,000 CRN games):** $E[\text{turns}] = 15.9103$, $P(\text{Gold} \le 16) = 85.19\%$ (MC: $85.21\%$), $P(\text{Silver+} \le 24) = 100.00\%$.
+
+## Key Repository Files
+- `README.md` — Project overview, usage guide (Player / Developer / Contributor), and benchmark summary.
+- `AGENTS.md` — Architectural constitution, Solver Contract, and 6-step procedure for adding new event solvers.
+- `docs/ALGORITHMS_AND_BENCHMARKS.md` — Full mathematical formulations, cross-examination audit log, and reproducible benchmark tables.
+- `scripts/run_benchmarks.py` — One-command deterministic benchmark runner across all 6 engines (`benchmarks/reproducible_summary.json`).
+- `scripts/validate_site.py` — Static manifest, asset, header, and Python-JS 1:1 sync validator.
+- `scripts/serve_local.py` — Local static preview server for `web/`.

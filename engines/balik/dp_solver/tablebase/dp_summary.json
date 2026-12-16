@@ -1,0 +1,44 @@
+{
+  "version": "v3_dinkelbach_deluxe",
+  "min_expected_moves_empty": 15.56773,
+  "deluxe_d1_min_expected_moves_empty": 13.64532,
+  "gold_L_max_prob_pct": 19.1596,
+  "renewal_policy": {
+    "rho_star": 0.1350808,
+    "exact_E_R": 2.10313,
+    "exact_E_T": 15.56943,
+    "exact_openings_per_1000_chests": 135.081
+  },
+  "ev_policy": {
+    "exact_E_R": 2.10369,
+    "exact_E_T": 15.58456,
+    "exact_openings_per_1000_chests": 134.985
+  },
+  "deluxe_d1_value_empty": 0.45118,
+  "quant_ranges": {
+    "E_min_moves": [
+      0.0,
+      150.0
+    ],
+    "E_deluxe": [
+      0.0,
+      150.0
+    ],
+    "P_gold_L": [
+      0.0,
+      1.0
+    ],
+    "V_metin2_ev": [
+      1.0,
+      3.0
+    ],
+    "V_renewal": [
+      -20.0,
+      3.0
+    ],
+    "V_renewal_deluxe": [
+      -20.0,
+      3.0
+    ]
+  }
+}

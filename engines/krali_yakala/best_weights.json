@@ -1,0 +1,43 @@
+{
+  "train_seed": 7777,
+  "train_games": 4000,
+  "train_metrics": {
+    "avg_score": 519.45,
+    "gold_pct": 43.4,
+    "silver_plus_pct": 86.48,
+    "over_650_pct": 12.83
+  },
+  "elapsed_sec": 380.35,
+  "weights": {
+    "h1_ent": 52.3,
+    "h1_pts": 0.0,
+    "h1_find_k": 29.0,
+    "h1_five_pen": 6.0,
+    "h1_trap_bonus": -6.0,
+    "h1_bingo_near": 2.0,
+    "h1_use_opening": 0.0,
+    "h2_ent": 24.5,
+    "h2_pts": 0.6,
+    "h2_keep": 19.9,
+    "h2_trap_harvest": 58.8,
+    "h2_five_pen": 32.0,
+    "h2_known_pen": 65.0,
+    "h2_bingo_near": 3.0,
+    "h3_ent": 12.0,
+    "h3_pts": 0.62,
+    "h3_keep": 38.0,
+    "h3_trap_harvest": 62.0,
+    "h3_five_pen": 42.0,
+    "h3_known_pen": 65.0,
+    "h3_bingo_near": 4.5,
+    "h4_ent": 0.0,
+    "h4_pts": 1.0,
+    "h4_keep": 31.0,
+    "h4_trap_harvest": 78.0,
+    "h4_five_pen": 79.0,
+    "h4_known_danger": 18.0,
+    "h4_known_safe_pen": 70.0,
+    "h4_bingo_near": 6.0,
+    "h4_hunt_k_bonus": 55.0
+  }
+}

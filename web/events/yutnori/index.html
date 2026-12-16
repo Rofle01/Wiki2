@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YABBY — Yutnori</title>
+  <link rel="icon" type="image/svg+xml" href="../../shared/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js" defer></script>
+  <link rel="stylesheet" href="../../shared/solver-theme.css" />
+  <style>
+    :root {
+      --bg-deep: #0e0b09;
+      --bg-warm: #19130f;
+      --card: rgba(26, 20, 16, 0.86);
+      --surface: rgba(38, 30, 24, 0.92);
+      --border: rgba(245, 158, 11, 0.18);
+      --text: #faf5ef;
+      --muted: #a89885;
+      --amber: #f59e0b;
+      --copper: #ea580c;
+      --jade: #10b981;
+      --red: #f43f5e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% -10%, #241911 0%, var(--bg-deep) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      overflow-x: hidden;
+    }
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app { width: 100%; max-width: 960px; position: relative; z-index: 2; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .logo-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 10px; user-select: none; text-decoration: none; }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+    .logo-text {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fff7ed 15%, var(--accent-secondary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-switch {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .hub-pill {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .hub-pill:hover { color: var(--text); }
+    .hub-pill.active {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid var(--border-glow);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .tab.active {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #140c06;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 8px var(--jade); }
+    .dot.loading { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+
+    /* Layout */
+    .layout { display: grid; grid-template-columns: 1fr 325px; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.48);
+    }
+
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .kpi-strip { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .kpi { display: flex; flex-direction: column; }
+    .kpi-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 1.28rem; font-weight: 800; color: var(--text); }
+    .kpi-val.accent { color: var(--accent-secondary); }
+
+    .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent-secondary); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-apply {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #140c06;
+      border: none;
+    }
+
+    /* Home & Finish Dock */
+    .dock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+      flex-wrap: wrap;
+    }
+    .dock-group { display: flex; align-items: center; gap: 8px; }
+    .dock-label { color: var(--muted); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; }
+    .token-row { display: inline-flex; gap: 5px; align-items: center; }
+
+    /* Yutnori 29-Square Board */
+    .yut-board-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto 14px;
+      background: rgba(12, 8, 6, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .yut-lines {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .yut-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+      user-select: none;
+      z-index: 2;
+    }
+    .yut-node.corner {
+      width: 44px;
+      height: 44px;
+      border-width: 2px;
+      border-color: var(--accent-secondary);
+    }
+    .yut-node.finish-node {
+      border-color: var(--accent-primary);
+      background: linear-gradient(135deg, rgba(245, 196, 81, 0.22), rgba(255, 68, 92, 0.18));
+    }
+    .yut-node.clickable { cursor: pointer; }
+    .yut-node.clickable:hover { transform: translate(-50%, -50%) scale(1.1); border-color: var(--accent-secondary); }
+    .yut-node.src-highlight {
+      border-color: var(--accent-secondary);
+      box-shadow: 0 0 0 2px var(--accent-secondary), 0 0 14px var(--accent-glow);
+    }
+    .yut-node.dst-highlight {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 2px var(--accent-primary), 0 0 18px var(--accent-glow);
+      animation: pulseDst 1.2s infinite ease-in-out;
+    }
+    @keyframes pulseDst {
+      0%, 100% { transform: translate(-50%, -50%) scale(1.02); }
+      50% { transform: translate(-50%, -50%) scale(1.1); }
+    }
+    .node-num {
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .yut-node.corner .node-num { color: var(--accent-secondary); font-size: 0.7rem; }
+
+    /* Pieces */
+    .piece-badge {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      z-index: 3;
+    }
+    .piece-badge.player {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #140c06;
+    }
+    .piece-badge.pc {
+      background: linear-gradient(135deg, #38bdf8, #1d4ed8);
+      color: #f8fafc;
+    }
+    .piece-badge.inline {
+      position: static;
+      width: 22px;
+      height: 22px;
+      font-size: 0.65rem;
+    }
+    .dst-tag {
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent-primary);
+      color: #140c06;
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Controls & Roll Buttons */
+    .action-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+    }
+    .action-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent-secondary);
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .roll-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 540px) { .roll-grid { grid-template-columns: repeat(3, 1fr); } }
+    .roll-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.34);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.13s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .roll-btn:hover:not(:disabled) { border-color: var(--accent-secondary); transform: translateY(-1px); }
+    .roll-btn.rec {
+      border-color: var(--accent-primary);
+      background: var(--card-tint, rgba(245, 158, 11, 0.16));
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .roll-btn:disabled { opacity: 0.28; cursor: not-allowed; transform: none; }
+    .roll-sub { font-size: 0.64rem; color: var(--muted); font-weight: 700; }
+
+    .solver-split {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* Right Panel */
+    .rec-card {
+      background: linear-gradient(145deg, var(--card-tint, rgba(245, 158, 11, 0.15)), rgba(0, 0, 0, 0.15));
+      border: 1px solid var(--border-glow, var(--border));
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .rec-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-secondary);
+    }
+    .rec-main { font-size: 1.2rem; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .rec-reason { font-size: 0.76rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    .ctrl-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .ctrl-stack select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .moves-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .m-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.77rem;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .m-item:hover { border-color: var(--accent-secondary); }
+    .m-item.top { border-color: var(--accent-primary); background: var(--card-tint, rgba(245, 158, 11, 0.1)); }
+    .m-item .m-left { display: flex; flex-direction: column; }
+    .m-item .m-coord { font-weight: 800; color: var(--text); }
+    .m-item .m-why { font-size: 0.68rem; color: var(--muted); }
+    .m-item .m-val { font-weight: 800; color: var(--accent-secondary); text-align: right; }
+
+    .log-box {
+      max-height: 130px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+    .log-entry { padding: 4px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+
+    #doneBanner {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(245, 196, 81, 0.12));
+      border: 1px solid var(--accent-secondary);
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+    }
+    #doneBanner.loss {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+    #doneBanner.show { display: block; }
+  </style>
+</head>
+<body data-event="yutnori">
+  <canvas id="ambientCanvas"></canvas>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="logo-group">
+        <a class="logo" href="../../index.html">
+          <div class="logo-icon">🎲</div>
+          <div class="logo-text">YABBY</div>
+        </a>
+        <nav class="hub-switch" aria-label="Oyun Seçici"></nav>
+      </div>
+
+      <div class="nav-right">
+        <div class="tabs">
+          <button class="tab active" id="tabPlay" data-mode="play">Oyna</button>
+          <button class="tab" id="tabSolver" data-mode="solver">Çözücü</button>
+        </div>
+        <div class="status-pill">
+          <span class="dot loading" id="engineDot"></span>
+          <span id="engineStatus">ONNX yükleniyor...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="card" id="boardCard">
+        <div class="board-head">
+          <div class="kpi-strip">
+            <div class="kpi">
+              <span class="kpi-label">Puan</span>
+              <span class="kpi-val" id="kpiScore">250</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Kalan Hamle</span>
+              <span class="kpi-val" id="kpiThrows">20</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label" id="kpiProbLabel">Altın Olasılığı</span>
+              <span class="kpi-val accent" id="kpiProb">—</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="btnUndo" disabled>Geri Al (Z)</button>
+            <button class="btn" id="btnReset">Yeni Oyun (Esc)</button>
+            <button class="btn btn-apply" id="btnApply" disabled>Öneriyi Uygula</button>
+          </div>
+        </div>
+
+        <div class="dock-bar">
+          <div class="dock-group">
+            <span class="dock-label">Ev (0):</span>
+            <div class="token-row" id="homeTokens"></div>
+          </div>
+          <div class="dock-group">
+            <span class="dock-label">Bitiş (29):</span>
+            <div class="token-row" id="finishTokens"></div>
+          </div>
+          <div class="dock-group">
+            <span class="dock-label">Sıra:</span>
+            <strong id="turnBadge" style="color:var(--accent-secondary);">Açılış Atışı</strong>
+          </div>
+        </div>
+
+        <div class="yut-board-wrap" id="yutBoard">
+          <svg class="yut-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <!-- Outer ring -->
+            <rect x="8" y="8" width="84" height="84" fill="none" stroke="rgba(245,196,81,0.28)" stroke-width="0.6" />
+            <!-- Diagonals -->
+            <line x1="92" y1="8" x2="8" y2="92" stroke="rgba(245,196,81,0.24)" stroke-width="0.55" stroke-dasharray="1.6 1.2" />
+            <line x1="8" y1="8" x2="92" y2="92" stroke="rgba(245,196,81,0.24)" stroke-width="0.55" stroke-dasharray="1.6 1.2" />
+            <!-- Corner direction hints -->
+            <path d="M89 13 L85 17 M92 15 L92 12 L89 12" stroke="rgba(245,196,81,0.45)" stroke-width="0.6" fill="none" />
+            <path d="M11 13 L15 17 M12 8 L9 8 L9 11" stroke="rgba(245,196,81,0.45)" stroke-width="0.6" fill="none" />
+          </svg>
+        </div>
+
+        <div class="action-panel" id="actionPanel">
+          <div class="action-title">
+            <span id="actionPrompt">Açılış Atışı: Menü seç veya öneriyi uygula</span>
+            <span id="extraTag" style="display:none;color:var(--jade);">EKSTRA ATIŞ (ÜCRETSİZ)</span>
+          </div>
+          <div class="roll-grid" id="rollGrid"></div>
+          <div class="solver-split" id="solverExtraControls" style="display:none;"></div>
+        </div>
+
+        <div id="doneBanner"></div>
+      </section>
+
+      <aside class="card">
+        <div class="ctrl-stack">
+          <select id="objectiveSelect" aria-label="Hedef Seçimi">
+            <option value="gold">Hedef: Altın Kupa (≥ 220)</option>
+            <option value="silver">Hedef: Gümüş Kupa (≥ 150)</option>
+          </select>
+        </div>
+
+        <div class="rec-card">
+          <div class="rec-label" id="recLabel">Önerilen Menü</div>
+          <div class="rec-main" id="recMain">Hesaplanıyor...</div>
+          <div class="rec-reason" id="recReason">ONNX değer ağı yükleniyor.</div>
+        </div>
+
+        <div class="rec-label" style="margin-bottom:8px;" id="listTitle">Menü Sıralaması</div>
+        <div class="moves-list" id="movesList"></div>
+
+        <div class="rec-label" style="margin-bottom:6px;">Hamle Geçmişi</div>
+        <div class="log-box" id="moveLog"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="../../shared/events.js"></script>
+  <script src="./engine.js"></script>
+  <script src="../../shared/solver-theme.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const E = window.YutnoriEngine;
+      const NODE_COORDS = {
+        29: [92, 92],
+        1: [92, 75.2], 2: [92, 58.4], 3: [92, 41.6], 4: [92, 24.8], 5: [92, 8],
+        6: [75.2, 8], 7: [58.4, 8], 8: [41.6, 8], 9: [24.8, 8], 10: [8, 8],
+        11: [8, 24.8], 12: [8, 41.6], 13: [8, 58.4], 14: [8, 75.2], 15: [8, 92],
+        16: [24.8, 92], 17: [41.6, 92], 18: [58.4, 92], 19: [75.2, 92],
+        20: [78, 22], 21: [64, 36], 22: [50, 50], 23: [36, 64], 24: [22, 78],
+        25: [22, 22], 26: [36, 36], 27: [64, 64], 28: [78, 78],
+      };
+      const CORNERS = new Set([5, 10, 15, 22, 29]);
+      const KEYS = ['1', '2', '3', '4', '5', 'B'];
+
+      let mode = 'play'; // 'play' | 'solver'
+      let objective = 'gold';
+      let engineReady = false;
+      let state = null;
+      let history = [];
+      let currentAdvice = null;
+      let lastPcRoll = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function freshState() {
+        return {
+          phase: 'opening', // 'opening' | 'player_menu' | 'player_piece' | 'pc_turn' | 'done'
+          t: 20,
+          s: 25,
+          pPair: [0, 0],
+          cPair: [0, 0],
+          isExtra: false,
+          pendingRoll: null,
+          winner: null, // 'player' | 'pc' | null
+          logs: [],
+        };
+      }
+
+      function cloneState(st) {
+        return {
+          ...st,
+          pPair: [...st.pPair],
+          cPair: [...st.cPair],
+          logs: [...st.logs],
+        };
+      }
+
+      function pushHistory() {
+        history.push(cloneState(state));
+        $('btnUndo').disabled = history.length === 0;
+      }
+
+      function addLog(msg) {
+        state.logs.unshift(msg);
+        if (state.logs.length > 30) state.logs.length = 30;
+      }
+
+      function sampleCdf(probs, u) {
+        let acc = 0;
+        for (let i = 0; i < probs.length; i++) {
+          acc += probs[i];
+          if (u < acc) return i;
+        }
+        return probs.length - 1;
+      }
+
+      function buildBoardNodes() {
+        const board = $('yutBoard');
+        for (const [posStr, [x, y]] of Object.entries(NODE_COORDS)) {
+          const pos = Number(posStr);
+          const el = document.createElement('div');
+          el.className = 'yut-node' + (CORNERS.has(pos) ? ' corner' : '') + (pos === 29 ? ' finish-node' : '');
+          el.style.left = `${x}%`;
+          el.style.top = `${y}%`;
+          el.dataset.pos = posStr;
+          el.innerHTML = `<span class="node-num">${pos === 29 ? '★' : pos}</span>`;
+          board.appendChild(el);
+        }
+      }
+
+      function formatPos(p) {
+        if (p === 0) return 'Ev(0)';
+        if (p === 29) return 'Bitiş(29)';
+        return String(p);
+      }
+
+      function renderBoard() {
+        // Docks
+        const homeEl = $('homeTokens');
+        const finEl = $('finishTokens');
+        homeEl.innerHTML = '';
+        finEl.innerHTML = '';
+
+        const addDockBadge = (container, who, count) => {
+          if (count <= 0) return;
+          const b = document.createElement('span');
+          b.className = `piece-badge inline ${who}`;
+          b.textContent = count === 2 ? '×2' : (who === 'player' ? 'S' : 'P');
+          container.appendChild(b);
+        };
+
+        const pHome = (state.pPair[0] === 0 ? 1 : 0) + (state.pPair[1] === 0 ? 1 : 0);
+        const cHome = (state.cPair[0] === 0 ? 1 : 0) + (state.cPair[1] === 0 ? 1 : 0);
+        const pFin = (state.pPair[0] === 29 ? 1 : 0) + (state.pPair[1] === 29 ? 1 : 0);
+        const cFin = (state.cPair[0] === 29 ? 1 : 0) + (state.cPair[1] === 29 ? 1 : 0);
+        addDockBadge(homeEl, 'player', pHome);
+        addDockBadge(homeEl, 'pc', cHome);
+        addDockBadge(finEl, 'player', pFin);
+        addDockBadge(finEl, 'pc', cFin);
+        if (pHome + cHome === 0) homeEl.innerHTML = '<span style="color:var(--muted);font-size:0.72rem;">Boş</span>';
+        if (pFin + cFin === 0) finEl.innerHTML = '<span style="color:var(--muted);font-size:0.72rem;">—</span>';
+
+        // Clear node overlays
+        const nodes = $('yutBoard').querySelectorAll('.yut-node');
+        nodes.forEach((n) => {
+          n.classList.remove('clickable', 'src-highlight', 'dst-highlight');
+          n.onclick = null;
+          n.querySelectorAll('.piece-badge, .dst-tag').forEach((c) => c.remove());
+        });
+
+        // Place board pieces (1..28)
+        const placeOnNode = (pos, who, isStack) => {
+          if (pos < 1 || pos > 28) return;
+          const node = $('yutBoard').querySelector(`.yut-node[data-pos="${pos}"]`);
+          if (!node) return;
+          const b = document.createElement('span');
+          b.className = `piece-badge ${who}`;
+          b.textContent = isStack ? '×2' : (who === 'player' ? 'S' : 'P');
+          node.appendChild(b);
+        };
+
+        if (state.pPair[0] === state.pPair[1] && state.pPair[0] >= 1 && state.pPair[0] <= 28) {
+          placeOnNode(state.pPair[0], 'player', true);
+        } else {
+          placeOnNode(state.pPair[0], 'player', false);
+          placeOnNode(state.pPair[1], 'player', false);
+        }
+
+        if (state.cPair[0] === state.cPair[1] && state.cPair[0] >= 1 && state.cPair[0] <= 28) {
+          placeOnNode(state.cPair[0], 'pc', true);
+        } else {
+          placeOnNode(state.cPair[0], 'pc', false);
+          placeOnNode(state.cPair[1], 'pc', false);
+        }
+
+        // Highlight legal piece destinations in player_piece phase
+        if (state.phase === 'player_piece' && state.pendingRoll !== null) {
+          const actions = E.getLegalActions(state.pPair, state.pendingRoll);
+          const bestAct = currentAdvice?.bestAction ?? 0;
+
+          const dstBound = new Set();
+          actions.forEach((act) => {
+            const [src, dst] = E.actionSrcDst(state.pPair, act, state.pendingRoll);
+            const res = E.applyMove(state.pPair, state.cPair, act, state.pendingRoll);
+            if (src >= 1 && src <= 28) {
+              const sNode = $('yutBoard').querySelector(`.yut-node[data-pos="${src}"]`);
+              if (sNode && act === bestAct) sNode.classList.add('src-highlight');
+            }
+            if (dst >= 1 && dst <= 29) {
+              const dNode = $('yutBoard').querySelector(`.yut-node[data-pos="${dst}"]`);
+              if (dNode) {
+                dNode.classList.add('clickable');
+                if (act === bestAct) {
+                  dNode.classList.add('dst-highlight');
+                  const tag = document.createElement('span');
+                  tag.className = 'dst-tag';
+                  if (res.capturedCount > 0) tag.textContent = 'Job-gi!';
+                  else if (dst === 29 && state.pendingRoll === E.ROLL_BACKDO) tag.textContent = 'Back-do Bitiş!';
+                  else if (dst === 29) tag.textContent = 'Bitiş!';
+                  else if (state.pPair[0] === dst || state.pPair[1] === dst) tag.textContent = 'Up-gi!';
+                  else tag.textContent = 'Öneri';
+                  dNode.appendChild(tag);
+                  dNode.onclick = () => executePlayerPiece(act);
+                  dstBound.add(dst);
+                } else if (!dstBound.has(dst)) {
+                  dNode.onclick = () => executePlayerPiece(act);
+                  dstBound.add(dst);
+                }
+              }
+            }
+          });
+        }
+      }
+
+      async function computeAdvice() {
+        if (!engineReady || state.phase === 'done') {
+          currentAdvice = null;
+          return;
+        }
+        if (state.phase === 'opening') {
+          const meta = E.openingAdvice(objective);
+          currentAdvice = { type: 'opening', bestMenu: meta.optimal_opening_menu_idx, meta };
+          return;
+        }
+        if (state.phase === 'player_menu') {
+          const res = await E.bestMenu(state, objective);
+          currentAdvice = { type: 'menu', ...res };
+          return;
+        }
+        if (state.phase === 'player_piece') {
+          const res = await E.bestPieceAction(state, state.pendingRoll, objective);
+          currentAdvice = { type: 'piece', ...res };
+          return;
+        }
+        if (state.phase === 'pc_turn') {
+          currentAdvice = { type: 'pc' };
+        }
+      }
+
+      function renderControls() {
+        const grid = $('rollGrid');
+        const extraCtrl = $('solverExtraControls');
+        grid.innerHTML = '';
+        extraCtrl.innerHTML = '';
+        extraCtrl.style.display = 'none';
+
+        const isExtraBadge = $('extraTag');
+        isExtraBadge.style.display = state.isExtra && state.phase !== 'done' ? 'inline' : 'none';
+
+        if (state.phase === 'done') {
+          $('actionPrompt').textContent = state.winner === 'player' ? 'Oyun tamamlandı — Kazandın!' : 'Oyun tamamlandı — Kaybettin.';
+          $('btnApply').disabled = true;
+          return;
+        }
+
+        if (state.phase === 'opening') {
+          if (mode === 'play') {
+            $('actionPrompt').textContent = 'Açılış Atışı: Menü seç (en düşük atan başlar)';
+            $('btnApply').disabled = !engineReady;
+            const bestM = currentAdvice?.bestMenu ?? 4;
+            for (let m = 0; m < 6; m++) {
+              const btn = document.createElement('button');
+              btn.className = 'roll-btn' + (m === bestM ? ' rec' : '');
+              btn.innerHTML = `<span>${E.ROLL_NAMES[m]}</span><span class="roll-sub">Tuş ${KEYS[m]}</span>`;
+              btn.onclick = () => executeOpeningPlay(m);
+              grid.appendChild(btn);
+            }
+          } else {
+            $('actionPrompt').textContent = 'Çözücü: Oyunda ilk kim başladı?';
+            $('btnApply').disabled = true;
+            extraCtrl.style.display = 'flex';
+            const b1 = document.createElement('button');
+            b1.className = 'btn btn-apply';
+            b1.textContent = 'Ben Başladım (Space)';
+            b1.onclick = () => startSolverTurn(true);
+            const b2 = document.createElement('button');
+            b2.className = 'btn';
+            b2.textContent = 'PC Başladı';
+            b2.onclick = () => startSolverTurn(false);
+            extraCtrl.appendChild(b1);
+            extraCtrl.appendChild(b2);
+          }
+          return;
+        }
+
+        if (state.phase === 'player_menu') {
+          if (mode === 'play') {
+            $('actionPrompt').textContent = 'Atış Menüsü Seç (Play Modu)';
+            $('btnApply').disabled = !engineReady;
+            const bestM = currentAdvice?.bestMenu ?? 4;
+            for (let m = 0; m < 6; m++) {
+              const btn = document.createElement('button');
+              btn.className = 'roll-btn' + (m === bestM ? ' rec' : '');
+              btn.innerHTML = `<span>${E.ROLL_NAMES[m]}</span><span class="roll-sub">Tuş ${KEYS[m]}</span>`;
+              btn.onclick = () => executePlayThrow(m);
+              grid.appendChild(btn);
+            }
+          } else {
+            $('actionPrompt').textContent = 'Çözücü: Oyunda gelen atışı gir (1–5 / B)';
+            $('btnApply').disabled = true;
+            for (let r = 0; r < 6; r++) {
+              const btn = document.createElement('button');
+              btn.className = 'roll-btn';
+              btn.innerHTML = `<span>${E.ROLL_NAMES[r]}</span><span class="roll-sub">Tuş ${KEYS[r]}</span>`;
+              btn.onclick = () => receiveSolverPlayerRoll(r);
+              grid.appendChild(btn);
+            }
+          }
+          return;
+        }
+
+        if (state.phase === 'player_piece') {
+          $('actionPrompt').textContent = `Gelen: ${E.ROLL_NAMES_TR[state.pendingRoll]} — Taş seç veya Öneriyi Uygula`;
+          $('btnApply').disabled = !engineReady;
+          const actions = E.getLegalActions(state.pPair, state.pendingRoll);
+          const bestAct = currentAdvice?.bestAction ?? 0;
+          extraCtrl.style.display = 'flex';
+          actions.forEach((act) => {
+            const [src, dst] = E.actionSrcDst(state.pPair, act, state.pendingRoll);
+            const btn = document.createElement('button');
+            btn.className = act === bestAct ? 'btn btn-apply' : 'btn';
+            btn.textContent = `${formatPos(src)} → ${formatPos(dst)}` + (act === bestAct ? ' ★' : '');
+            btn.onclick = () => executePlayerPiece(act);
+            extraCtrl.appendChild(btn);
+          });
+          return;
+        }
+
+        if (state.phase === 'pc_turn') {
+          $('actionPrompt').textContent = 'PC Sırası: Oyunda PC’nin attığı sonucu gir (1–5 / B)';
+          $('btnApply').disabled = true;
+          for (let r = 0; r < 6; r++) {
+            const btn = document.createElement('button');
+            btn.className = 'roll-btn';
+            btn.innerHTML = `<span>${E.ROLL_NAMES[r]}</span><span class="roll-sub">Tuş ${KEYS[r]}</span>`;
+            btn.onclick = () => receiveSolverPcRoll(r);
+            grid.appendChild(btn);
+          }
+          if (lastPcRoll !== null) {
+            extraCtrl.style.display = 'flex';
+            const swapBtn = document.createElement('button');
+            swapBtn.className = 'btn';
+            swapBtn.textContent = 'PC Diğer Taşı Oynadı (Düzelt)';
+            swapBtn.onclick = () => undoAndSwapPcMove();
+            extraCtrl.appendChild(swapBtn);
+          }
+        }
+      }
+
+      function renderRightPanel() {
+        $('kpiScore').textContent = String(state.s * 10);
+        $('kpiThrows').textContent = String(state.t);
+        $('kpiProbLabel').textContent = objective === 'gold' ? 'Altın Olasılığı' : 'Gümüş+ Olasılığı';
+
+        const listEl = $('movesList');
+        listEl.innerHTML = '';
+
+        if (state.phase === 'done') {
+          $('kpiProb').textContent = state.winner === 'player' ? (objective === 'gold' ? (state.s >= 22 ? '100%' : '0%') : (state.s >= 15 ? '100%' : '0%')) : '0%';
+          $('recLabel').textContent = 'Oyun Sonu';
+          $('recMain').textContent = state.winner === 'player' ? `Skor: ${state.s * 10}` : '0 Puan';
+          $('recReason').textContent = 'Yeni oyun için Esc veya Yeni Oyun butonunu kullan.';
+        } else if (currentAdvice?.type === 'opening') {
+          const meta = currentAdvice.meta;
+          $('kpiProb').textContent = `${(meta.theoretical_rate * 100).toFixed(2)}%`;
+          $('recLabel').textContent = 'Açılış Önerisi';
+          $('recMain').textContent = `${meta.optimal_opening_menu_name} Menüsü`;
+          $('recReason').textContent =
+            objective === 'gold'
+              ? `PC başlarsa Altın şansı %${(meta.V_c_norm_20_25_b_init * 100).toFixed(1)}, sen başlarsan %${(meta.V_p_norm_20_25_b_init * 100).toFixed(1)}.`
+              : `Sen başlarsan Gümüş+ şansı %${(meta.V_p_norm_20_25_b_init * 100).toFixed(1)}, PC başlarsa %${(meta.V_c_norm_20_25_b_init * 100).toFixed(1)}.`;
+          $('listTitle').textContent = 'Açılış Menüleri';
+          const sorted = Object.entries(meta.opening_menu_evs).sort((a, b) => b[1] - a[1]);
+          sorted.forEach(([name, ev], idx) => {
+            const row = document.createElement('div');
+            row.className = 'm-item' + (idx === 0 ? ' top' : '');
+            row.innerHTML = `<div class="m-left"><span class="m-coord">${name}</span></div><div class="m-val">${(ev * 100).toFixed(2)}%</div>`;
+            listEl.appendChild(row);
+          });
+        } else if (currentAdvice?.type === 'menu') {
+          const bestM = currentAdvice.bestMenu;
+          const evs = currentAdvice.menuValues;
+          $('kpiProb').textContent = `${(evs[bestM] * 100).toFixed(1)}%`;
+          $('recLabel').textContent = 'Önerilen Menü';
+          $('recMain').textContent = E.ROLL_NAMES_TR[bestM];
+          $('recReason').textContent = state.isExtra ? 'Ücretsiz ekstra atış — en yüksek hedef olasılığı.' : '1-adımlık ONNX Bellman lookahead sonucu.';
+          $('listTitle').textContent = 'Menü Sıralaması';
+          const order = [0, 1, 2, 3, 4, 5].sort((a, b) => evs[b] - evs[a]);
+          order.forEach((m, idx) => {
+            const row = document.createElement('div');
+            row.className = 'm-item' + (idx === 0 ? ' top' : '');
+            row.innerHTML = `<div class="m-left"><span class="m-coord">${E.ROLL_NAMES[m]}</span><span class="m-why">Tuş ${KEYS[m]}</span></div><div class="m-val">${(evs[m] * 100).toFixed(2)}%</div>`;
+            if (mode === 'play') row.onclick = () => executePlayThrow(m);
+            listEl.appendChild(row);
+          });
+        } else if (currentAdvice?.type === 'piece') {
+          const { bestAction, actionValues, actions } = currentAdvice;
+          const bestSlot = actions.indexOf(bestAction);
+          $('kpiProb').textContent = `${(actionValues[bestSlot] * 100).toFixed(1)}%`;
+          const [bSrc, bDst] = E.actionSrcDst(state.pPair, bestAction, state.pendingRoll);
+          $('recLabel').textContent = 'Önerilen Taş';
+          $('recMain').textContent = `${formatPos(bSrc)} → ${formatPos(bDst)}`;
+          $('recReason').textContent = 'Tahtadaki vurgulanan hedefe tıkla veya Space’e bas.';
+          $('listTitle').textContent = 'Yasal Taş Hamleleri';
+          actions.forEach((act, slot) => {
+            const [src, dst] = E.actionSrcDst(state.pPair, act, state.pendingRoll);
+            const row = document.createElement('div');
+            row.className = 'm-item' + (act === bestAction ? ' top' : '');
+            row.innerHTML = `<div class="m-left"><span class="m-coord">${formatPos(src)} → ${formatPos(dst)}</span></div><div class="m-val">${(actionValues[slot] * 100).toFixed(2)}%</div>`;
+            row.onclick = () => executePlayerPiece(act);
+            listEl.appendChild(row);
+          });
+        } else if (state.phase === 'pc_turn') {
+          $('recLabel').textContent = 'PC Turu';
+          $('recMain').textContent = 'PC Atışı Bekleniyor';
+          $('recReason').textContent = 'PC’nin attığı sonucu girince deterministik AI hamlesi otomatik işlenir.';
+          $('listTitle').textContent = 'Durum';
+        }
+
+        const logEl = $('moveLog');
+        logEl.innerHTML = state.logs.map((l) => `<div class="log-entry">${l}</div>`).join('');
+
+        const banner = $('doneBanner');
+        banner.className = '';
+        if (state.phase === 'done') {
+          banner.classList.add('show');
+          if (state.winner === 'player') {
+            const cup = state.s >= 22 ? 'Altın Kupa' : state.s >= 15 ? 'Gümüş Kupa' : 'Bronz Kupa';
+            banner.textContent = `Kazandın! ${cup} — ${state.s * 10} Puan`;
+          } else {
+            banner.classList.add('loss');
+            banner.textContent = 'Kaybettin — Final Puan: 0 (Bronz)';
+          }
+        }
+      }
+
+      async function refreshAll() {
+        await computeAdvice();
+        renderBoard();
+        renderControls();
+        renderRightPanel();
+      }
+
+      function finishGame(winner) {
+        state.phase = 'done';
+        state.winner = winner;
+        if (winner === 'pc') state.s = 0;
+        if (winner === 'player') {
+          window.NexusTheme?.celebrate?.($('boardCard'));
+        } else {
+          window.NexusTheme?.sfx?.('tick');
+        }
+      }
+
+      async function runPcAutoLoop() {
+        while (state.phase === 'pc_turn') {
+          const pcProbs = E.getPcProbs(state.isExtra);
+          const roll = sampleCdf(pcProbs, Math.random());
+          const act = E.choosePcAction(state.cPair, state.pPair, roll);
+          const [src, dst] = E.actionSrcDst(state.cPair, act, roll);
+          const res = E.applyMove(state.cPair, state.pPair, act, roll);
+          state.cPair = res.newMover;
+          state.pPair = res.newOpp;
+          state.s = Math.max(0, Math.min(30, state.s - res.capturedCount - res.finishedCount));
+          addLog(`PC ${E.ROLL_NAMES[roll]}: ${formatPos(src)}→${formatPos(dst)}` + (res.capturedCount ? ` (Kırdı -${res.capturedCount * 10}p)` : ''));
+          if (state.cPair[0] === 29 && state.cPair[1] === 29) {
+            finishGame('pc');
+            break;
+          }
+          if (E.EXTRA_ROLLS.has(roll)) {
+            state.isExtra = true;
+          } else {
+            state.isExtra = false;
+            state.phase = 'player_menu';
+            break;
+          }
+        }
+      }
+
+      async function executeOpeningPlay(menu) {
+        if (state.phase !== 'opening') return;
+        pushHistory();
+        const pRoll = sampleCdf(E.getPlayerProbs(menu, false), Math.random());
+        const cRoll = sampleCdf(E.getPcProbs(false), Math.random());
+        const pStarts = E.playerStartsOpening(pRoll, cRoll);
+        addLog(`Açılış (${E.ROLL_NAMES[menu]}): Sen=${E.ROLL_NAMES[pRoll]}, PC=${E.ROLL_NAMES[cRoll]} → ${pStarts ? 'Sen' : 'PC'} başlar`);
+        window.NexusTheme?.sfx?.('flip');
+        if (pStarts) {
+          state.phase = 'player_menu';
+        } else {
+          state.phase = 'pc_turn';
+          await runPcAutoLoop();
+        }
+        await refreshAll();
+      }
+
+      async function startSolverTurn(playerStarts) {
+        if (state.phase !== 'opening') return;
+        pushHistory();
+        addLog(`Açılış: ${playerStarts ? 'Sen başladın' : 'PC başladı'}`);
+        window.NexusTheme?.sfx?.('click');
+        state.phase = playerStarts ? 'player_menu' : 'pc_turn';
+        await refreshAll();
+      }
+
+      async function executePlayThrow(menu) {
+        if (state.phase !== 'player_menu') return;
+        pushHistory();
+        const roll = sampleCdf(E.getPlayerProbs(menu, state.isExtra), Math.random());
+        state.pendingRoll = roll;
+        state.phase = 'player_piece';
+        window.NexusTheme?.sfx?.('flip');
+        await refreshAll();
+      }
+
+      async function receiveSolverPlayerRoll(roll) {
+        if (state.phase !== 'player_menu') return;
+        pushHistory();
+        state.pendingRoll = roll;
+        state.phase = 'player_piece';
+        window.NexusTheme?.sfx?.('flip');
+        await refreshAll();
+      }
+
+      async function executePlayerPiece(act) {
+        if (state.phase !== 'player_piece') return;
+        pushHistory();
+        const roll = state.pendingRoll;
+        const [src, dst] = E.actionSrcDst(state.pPair, act, roll);
+        const res = E.applyMove(state.pPair, state.cPair, act, roll);
+        const cost = state.isExtra ? 0 : 1;
+        if (!state.isExtra) state.t -= 1;
+
+        state.pPair = res.newMover;
+        state.cPair = res.newOpp;
+        state.s = Math.max(0, Math.min(30, state.s - cost + res.capturedCount + res.finishedCount));
+        state.pendingRoll = null;
+        lastPcRoll = null;
+
+        addLog(`Sen ${E.ROLL_NAMES[roll]}: ${formatPos(src)}→${formatPos(dst)}` + (res.capturedCount ? ` (+${res.capturedCount * 10}p Job-gi)` : ''));
+        window.NexusTheme?.sfx?.('apply');
+        if (res.capturedCount > 0 || res.finishedCount > 0) {
+          window.NexusTheme?.shootBeam?.($('boardCard'));
+        }
+
+        if (state.pPair[0] === 29 && state.pPair[1] === 29) {
+          finishGame('player');
+        } else if (E.EXTRA_ROLLS.has(roll)) {
+          state.isExtra = true;
+          state.phase = 'player_menu';
+        } else {
+          state.isExtra = false;
+          if (state.t <= 0) {
+            finishGame('pc');
+          } else {
+            state.phase = 'pc_turn';
+            if (mode === 'play') await runPcAutoLoop();
+          }
+        }
+        await refreshAll();
+      }
+
+      async function receiveSolverPcRoll(roll) {
+        if (state.phase !== 'pc_turn') return;
+        pushHistory();
+        const act = E.choosePcAction(state.cPair, state.pPair, roll);
+        lastPcRoll = { roll, act };
+        const [src, dst] = E.actionSrcDst(state.cPair, act, roll);
+        const res = E.applyMove(state.cPair, state.pPair, act, roll);
+        state.cPair = res.newMover;
+        state.pPair = res.newOpp;
+        state.s = Math.max(0, Math.min(30, state.s - res.capturedCount - res.finishedCount));
+
+        addLog(`PC ${E.ROLL_NAMES[roll]}: ${formatPos(src)}→${formatPos(dst)}`);
+        window.NexusTheme?.sfx?.('tick');
+
+        if (state.cPair[0] === 29 && state.cPair[1] === 29) {
+          finishGame('pc');
+        } else if (E.EXTRA_ROLLS.has(roll)) {
+          state.isExtra = true;
+        } else {
+          state.isExtra = false;
+          state.phase = 'player_menu';
+        }
+        await refreshAll();
+      }
+
+      async function undoAndSwapPcMove() {
+        if (!lastPcRoll || history.length === 0) return;
+        const { roll, act } = lastPcRoll;
+        state = history.pop();
+        const actions = E.getLegalActions(state.cPair, roll);
+        if (actions.length < 2) {
+          await refreshAll();
+          return;
+        }
+        pushHistory();
+        const altAct = actions.find((a) => a !== act) ?? act;
+        lastPcRoll = { roll, act: altAct };
+        const [src, dst] = E.actionSrcDst(state.cPair, altAct, roll);
+        const res = E.applyMove(state.cPair, state.pPair, altAct, roll);
+        state.cPair = res.newMover;
+        state.pPair = res.newOpp;
+        state.s = Math.max(0, Math.min(30, state.s - res.capturedCount - res.finishedCount));
+        addLog(`PC (Manuel) ${E.ROLL_NAMES[roll]}: ${formatPos(src)}→${formatPos(dst)}`);
+        if (state.cPair[0] === 29 && state.cPair[1] === 29) finishGame('pc');
+        else if (E.EXTRA_ROLLS.has(roll)) state.isExtra = true;
+        else { state.isExtra = false; state.phase = 'player_menu'; }
+        await refreshAll();
+      }
+
+      function applyRecommended() {
+        if (!engineReady || state.phase === 'done') return;
+        if (state.phase === 'opening') {
+          if (mode === 'play') executeOpeningPlay(currentAdvice?.bestMenu ?? 4);
+          else startSolverTurn(true);
+        } else if (state.phase === 'player_menu' && mode === 'play') {
+          executePlayThrow(currentAdvice?.bestMenu ?? 4);
+        } else if (state.phase === 'player_piece') {
+          executePlayerPiece(currentAdvice?.bestAction ?? 0);
+        }
+      }
+
+      async function undo() {
+        if (history.length === 0) return;
+        state = history.pop();
+        lastPcRoll = null;
+        $('btnUndo').disabled = history.length === 0;
+        window.NexusTheme?.sfx?.('tick');
+        await refreshAll();
+      }
+
+      async function resetGame() {
+        state = freshState();
+        history = [];
+        lastPcRoll = null;
+        $('btnUndo').disabled = true;
+        window.NexusTheme?.sfx?.('click');
+        await refreshAll();
+      }
+
+      // Event Bindings
+      $('tabPlay').onclick = async () => {
+        mode = 'play';
+        $('tabPlay').classList.add('active');
+        $('tabSolver').classList.remove('active');
+        await resetGame();
+      };
+      $('tabSolver').onclick = async () => {
+        mode = 'solver';
+        $('tabSolver').classList.add('active');
+        $('tabPlay').classList.remove('active');
+        await resetGame();
+      };
+      $('objectiveSelect').onchange = async (e) => {
+        objective = e.target.value;
+        await refreshAll();
+      };
+      $('btnApply').onclick = applyRecommended;
+      $('btnUndo').onclick = undo;
+      $('btnReset').onclick = resetGame;
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+        const k = e.key.toUpperCase();
+        const rollMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, B: 5 };
+        if (k in rollMap) {
+          const r = rollMap[k];
+          if (state.phase === 'opening' && mode === 'play') executeOpeningPlay(r);
+          else if (state.phase === 'player_menu') {
+            if (mode === 'play') executePlayThrow(r);
+            else receiveSolverPlayerRoll(r);
+          } else if (state.phase === 'pc_turn') {
+            receiveSolverPcRoll(r);
+          }
+        } else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          applyRecommended();
+        } else if (k === 'Z' || e.key === 'Backspace') {
+          e.preventDefault();
+          undo();
+        } else if (e.key === 'Escape') {
+          resetGame();
+        }
+      });
+
+      // Boot
+      buildBoardNodes();
+      state = freshState();
+      window.NexusTheme?.setGuide?.('Yutnori Kısayolları', [
+        { label: 'Atış / Menü', keys: '1 – 5, B' },
+        { label: 'Öneriyi Uygula', keys: 'Space / Enter' },
+        { label: 'Geri Al', keys: 'Z / Backspace' },
+        { label: 'Yeni Oyun', keys: 'Esc' },
+      ]);
+
+      const bootOnnx = async () => {
+        try {
+          if (window.ort && window.ort.env && window.ort.env.wasm) {
+            ort.env.wasm.numThreads = 1;
+            ort.env.wasm.proxy = false;
+          }
+          await E.init(window.ort, './yabby_yutnori.onnx');
+          engineReady = true;
+          $('engineDot').classList.remove('loading');
+          $('engineStatus').textContent = 'YABBY ONNX Hazır';
+          await refreshAll();
+        } catch (err) {
+          console.error('Yutnori ONNX init error:', err);
+          $('engineStatus').textContent = 'ONNX Yükleme Hatası';
+        }
+      };
+      if (document.readyState === 'loading') {
+        window.addEventListener('DOMContentLoaded', bootOnnx, { once: true });
+      } else {
+        bootOnnx();
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YABBY — Okey</title>
+  <link rel="icon" type="image/svg+xml" href="../../shared/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../shared/solver-theme.css" />
+  <style>
+    :root {
+      --bg-deep: #0e0b09;
+      --bg-warm: #19130f;
+      --card: rgba(26, 20, 16, 0.86);
+      --surface: rgba(38, 30, 24, 0.92);
+      --border: rgba(245, 158, 11, 0.18);
+      --text: #faf5ef;
+      --muted: #a89885;
+      --amber: #f59e0b;
+      --copper: #ea580c;
+      --jade: #10b981;
+      --red: #f43f5e;
+      --tile-r: linear-gradient(155deg, #ef4444, #b91c1c);
+      --tile-b: linear-gradient(155deg, #3b82f6, #1d4ed8);
+      --tile-y: linear-gradient(155deg, #facc15, #ca8a04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body {
+      background: radial-gradient(circle at 50% -10%, #241911 0%, var(--bg-deep) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      overflow-x: hidden;
+    }
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app { width: 100%; max-width: 920px; position: relative; z-index: 2; }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .logo-group { display: flex; align-items: center; gap: 14px; }
+    .logo { display: flex; align-items: center; gap: 10px; user-select: none; text-decoration: none; }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+    }
+    .logo-text {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fff7ed 15%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-switch {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .hub-pill {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.15s;
+    }
+    .hub-pill:hover { color: var(--text); }
+    .hub-pill.active {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      color: #140c06;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+    .dot.ready { background: var(--jade); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .dot.err { background: var(--red); }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 790px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Top Strip inside Board Card */
+    .board-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .kpi-strip { display: flex; gap: 16px; flex-wrap: wrap; }
+    .kpi { display: flex; flex-direction: column; }
+    .kpi-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-val { font-size: 1.2rem; font-weight: 800; margin-top: 1px; }
+    .tier-Bronz { color: #d97706; }
+    .tier-Gumus { color: #e2e8f0; }
+    .tier-Altin { color: #fbbf24; }
+
+    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .btn:hover:not(:disabled) { border-color: rgba(245, 158, 11, 0.45); background: rgba(54, 42, 33, 0.95); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-amber {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      border-color: transparent;
+      color: #140c06;
+    }
+    .btn-amber:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-apply {
+      width: 100%;
+      padding: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      color: #031a12;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .btn-apply:hover:not(:disabled) { filter: brightness(1.08); }
+
+    /* Solver Bar (Çözücü Modu) */
+    .solver-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .solver-bar.show { display: flex; }
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px 8px;
+      color: var(--text);
+      font-weight: 700;
+    }
+    .stepper button {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1rem;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .stepper button:hover { background: rgba(245, 158, 11, 0.2); }
+    .stepper input {
+      width: 46px;
+      text-align: center;
+      background: transparent;
+      border: none;
+      color: #fbbf24;
+      font-weight: 800;
+      outline: none;
+    }
+
+    /* Combo Tray */
+    .combo-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(46, 35, 26, 0.72), rgba(24, 18, 14, 0.85));
+      border: 1px dashed rgba(245, 158, 11, 0.28);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      min-height: 98px;
+    }
+    .combo-slots { display: flex; gap: 10px; align-items: center; }
+    .slot-empty {
+      width: 56px;
+      height: 74px;
+      border-radius: 10px;
+      border: 1.5px dashed rgba(245, 158, 11, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(168, 152, 133, 0.45);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .combo-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .combo-pts { font-size: 1rem; font-weight: 800; color: #fbbf24; }
+
+    /* Hand Tiles */
+    .section-lbl {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+    .hand-row {
+      display: flex;
+      justify-content: center;
+      gap: 11px;
+      flex-wrap: wrap;
+      min-height: 102px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .tile {
+      width: 72px;
+      height: 98px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      border: 2px solid rgba(255, 255, 255, 0.26);
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.3), inset 0 -4px 8px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .tile.sm { width: 56px; height: 74px; padding: 6px 4px; border-radius: 10px; }
+    .tile:hover { transform: translateY(-5px); }
+    .tile.selected {
+      transform: translateY(-9px);
+      border-color: #fde047;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), 0 12px 22px rgba(0, 0, 0, 0.55);
+    }
+    .tile.hint-combo {
+      border-color: var(--jade);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.45), 0 10px 20px rgba(0, 0, 0, 0.5);
+    }
+    .tile.hint-discard {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.45), 0 10px 20px rgba(0, 0, 0, 0.5);
+    }
+    .tile.c0 { background: var(--tile-r); color: #fff; }
+    .tile.c1 { background: var(--tile-b); color: #fff; }
+    .tile.c2 { background: var(--tile-y); color: #1f1600; }
+
+    .tile .c-tag { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+    .tile .num { font-size: 2rem; font-weight: 800; line-height: 1; }
+    .tile.sm .num { font-size: 1.45rem; }
+    .tile .badge {
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.48);
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+
+    /* 24-Card Deck Grid */
+    .deck-grid {
+      display: grid;
+      grid-template-columns: 62px repeat(8, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+    .deck-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+    .d-cell {
+      height: 32px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 800;
+      border: 1px solid transparent;
+      user-select: none;
+      transition: all 0.12s;
+    }
+    .d-cell.clickable { cursor: pointer; }
+    .d-cell.clickable:hover { transform: scale(1.06); }
+    .d-cell.c0.in-hand, .d-cell.c0.in-deck { background: rgba(220, 38, 38, 0.85); color: #fff; }
+    .d-cell.c1.in-hand, .d-cell.c1.in-deck { background: rgba(37, 99, 235, 0.85); color: #fff; }
+    .d-cell.c2.in-hand, .d-cell.c2.in-deck { background: rgba(234, 179, 8, 0.9); color: #1f1600; }
+    .d-cell.in-hand { border-color: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); }
+    .d-cell.in-deck { opacity: 0.45; }
+    .d-cell.used {
+      background: rgba(20, 15, 12, 0.7);
+      color: rgba(168, 152, 133, 0.35);
+      border-color: rgba(245, 158, 11, 0.08);
+      text-decoration: line-through;
+    }
+
+    .done-banner {
+      display: none;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(16, 185, 129, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .done-banner h3 { font-size: 1rem; font-weight: 800; color: #fde68a; }
+    .done-banner p { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+    /* Right Panel */
+    .rec-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border-left: 4px solid var(--jade);
+      margin-bottom: 14px;
+    }
+    .rec-card.discard { border-left-color: var(--amber); }
+    .rec-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 4px; }
+    .rec-main { font-size: 1.06rem; font-weight: 800; color: var(--jade); }
+    .rec-card.discard .rec-main { color: #fbbf24; }
+
+    .ctrl-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .ctrl-row { display: flex; gap: 8px; align-items: center; }
+    select, input[type="number"] {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 10px;
+      outline: none;
+    }
+    select { width: 100%; cursor: pointer; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--amber); cursor: pointer; }
+
+    .stats { display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.82rem; }
+    .stat-row span { color: var(--muted); }
+    .meter { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.07); border-radius: 999px; overflow: hidden; margin-top: -4px; }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--copper), var(--amber), var(--jade)); transition: width 0.25s; }
+
+    .moves-wrap { border-top: 1px solid var(--border); padding-top: 12px; }
+    .moves-list { display: flex; flex-direction: column; gap: 5px; max-height: 245px; overflow-y: auto; }
+    .m-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--surface);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .m-item:hover { border-color: rgba(245, 158, 11, 0.35); }
+    .m-item.best { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.08); }
+    .m-name { font-weight: 700; }
+    .m-val { font-weight: 800; color: #fde68a; white-space: nowrap; }
+    .m-sub { font-size: 0.68rem; color: var(--muted); }
+
+    details.info-box {
+      margin-top: 18px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    details.info-box summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    details.info-box .info-body {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    details.info-box .info-body strong { color: var(--text); }
+  </style>
+</head>
+<body data-event="okey">
+  <canvas id="ambientCanvas"></canvas>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="logo-group">
+        <a class="logo" href="../../index.html">
+          <div class="logo-icon">🦀</div>
+          <div class="logo-text">YABBY</div>
+        </a>
+        <nav class="hub-switch" aria-label="Oyun Seçici">
+          <a class="hub-pill" href="../balik/">Balık</a>
+          <a class="hub-pill active" href="./">Okey</a>
+          <a class="hub-pill" href="../krali-yakala/">Kralı Yakala</a>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <div class="tabs">
+          <button class="tab active" id="tabPlay" onclick="setMode('play')">Oyna</button>
+          <button class="tab" id="tabSolver" onclick="setMode('solver')">Çözücü</button>
+        </div>
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Yükleniyor</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- SOL PANEL: MASA -->
+      <div class="card">
+        <div class="board-head">
+          <div class="kpi-strip">
+            <div class="kpi">
+              <span class="kpi-lbl">Puan</span>
+              <span class="kpi-val" id="statScore">0</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">Deste</span>
+              <span class="kpi-val" id="statDeck">19</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-lbl">Sandık</span>
+              <span class="kpi-val tier-Bronz" id="statTier">Bronz</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" id="btnHint" onclick="toggleHint()">İpucu: Açık</button>
+            <button class="btn" id="btnUndo" onclick="undoMove()">Geri Al</button>
+            <button class="btn btn-amber" id="btnNew" onclick="resetCurrentMode()">Yeni Oyun</button>
+          </div>
+        </div>
+
+        <div class="solver-bar" id="solverBar">
+          <span id="solverGuide">Başlangıç elini alttaki 24 karttan seç (0 / 5)</span>
+          <div class="stepper">
+            <span style="font-size:0.74rem; color:var(--muted);">Puan</span>
+            <button onclick="nudgeSolverScore(-10)">−</button>
+            <input type="number" id="solverScoreInput" min="0" max="560" step="10" value="0" onchange="onSolverScoreChange()" />
+            <button onclick="nudgeSolverScore(10)">+</button>
+          </div>
+        </div>
+
+        <div class="done-banner" id="doneBanner"></div>
+
+        <div class="combo-tray" id="comboTray">
+          <div class="combo-slots" id="comboSlots"></div>
+          <div class="combo-right">
+            <div class="combo-pts" id="comboPtsPreview">—</div>
+            <button class="btn btn-amber" id="btnPlayCombo" onclick="playSelectedCombo()" disabled>Komboyu Oyna</button>
+          </div>
+        </div>
+
+        <div class="section-lbl">
+          <span>Elinizdeki Kartlar</span>
+          <span id="handHint">Sol Tık: Seç • Sağ Tık: At</span>
+        </div>
+        <div class="hand-row" id="handRow"></div>
+
+        <div class="section-lbl">
+          <span>24 Kartlık Deste</span>
+          <span>Parlak: Elde • Soluk: Destede • Çizili: Gitti</span>
+        </div>
+        <div class="deck-grid" id="deckGrid"></div>
+      </div>
+
+      <!-- SAĞ PANEL: ANALİZ & ÖNERİ -->
+      <aside class="card">
+        <div class="rec-card" id="recCard">
+          <div class="rec-label" id="recLabel">Önerilen Hamle</div>
+          <div class="rec-main" id="recMain">Hesaplanıyor...</div>
+        </div>
+
+        <div class="ctrl-stack">
+          <div class="ctrl-row">
+            <select id="objectiveSelect">
+              <option value="p_gold">Hedef: Altın (≥400)</option>
+              <option value="p_silver">Hedef: Gümüş (≥300)</option>
+              <option value="e_rem">Hedef: Maks. Puan</option>
+              <option value="p_500">Hedef: 500+ Rekor</option>
+              <option value="custom">Özel Hedef (10–560)</option>
+            </select>
+            <input id="customTargetInput" type="number" min="10" max="560" step="10" value="350" style="display:none; width:74px; color:#fbbf24;" />
+          </div>
+
+          <label class="toggle-row">
+            <span>Derin Analiz</span>
+            <input type="checkbox" id="chkDeepMode" />
+          </label>
+
+          <button class="btn btn-apply" id="btnApply" onclick="applyBestMove()">Öneriyi Uygula</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat-row"><span>Altın Olasılığı</span><strong id="mGold" style="color:#fbbf24;">—</strong></div>
+          <div class="meter"><div class="meter-fill" id="barGold"></div></div>
+          <div class="stat-row"><span>Gümüş+ Olasılığı</span><strong id="mSilver">—</strong></div>
+          <div class="meter"><div class="meter-fill" id="barSilver"></div></div>
+          <div class="stat-row"><span>Tahmini Toplam Puan</span><strong id="mEscore" style="color:var(--jade);">—</strong></div>
+        </div>
+
+        <div class="moves-wrap">
+          <div class="section-lbl" style="margin-bottom:8px;">
+            <span>Hamle Sıralaması</span>
+            <span id="solveMs"></span>
+          </div>
+          <div class="moves-list" id="movesList"></div>
+        </div>
+      </aside>
+    </div>
+
+    <details class="info-box">
+      <summary>Strateji &amp; Sandık Piyasası Notu</summary>
+      <div class="info-body">
+        <p><strong>Altın vs Gümüş+ Tercihi:</strong> Altın modu (<code>%12.6</code> Altın / <code>%69.3</code> Gümüş+) ile Gümüş+ modu (<code>%10.3</code> Altın / <code>%78.6</code> Gümüş+) arasında net bir takas vardır. Oynadığınız sunucuda <strong>(Altın − Bronz) / (Gümüş − Bronz)</strong> piyasa oranı <strong>5×'in altındaysa Gümüş+ modu</strong> beklenen Yang getirisinde daha kârlıdır; 5× ve üzerindeyse Altın modu öne geçer.</p>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    // Core 24-card Okey rules
+    const FULL_DECK_MASK = (1 << 24) - 1;
+    const HAND_LIMIT = 5;
+    const MAX_EXACT_UNSEEN = 6;
+    const COLOR_NAMES = ["Kırmızı", "Mavi", "Sarı"];
+    const COLOR_SHORT = ["K", "M", "S"];
+
+    function cardColor(cid) { return (cid / 8) | 0; }
+    function cardValue(cid) { return (cid % 8) + 1; }
+    function cardLabel(cid) { return `${COLOR_NAMES[cardColor(cid)]} ${cardValue(cid)}`; }
+    function cardShort(cid) { return `${COLOR_SHORT[cardColor(cid)]}${cardValue(cid)}`; }
+
+    function popcount(m) {
+      let c = 0;
+      while (m) { m &= m - 1; c++; }
+      return c;
+    }
+
+    function maskToCards(m) {
+      const out = [];
+      let cur = m;
+      while (cur) {
+        const lsb = cur & -cur;
+        out.push(31 - Math.clz32(lsb));
+        cur ^= lsb;
+      }
+      return out;
+    }
+
+    function scoreComboCards(c0, c1, c2) {
+      if (c0 === c1 || c1 === c2 || c0 === c2) return 0;
+      const col0 = (c0 / 8) | 0, val0 = (c0 % 8) + 1;
+      const col1 = (c1 / 8) | 0, val1 = (c1 % 8) + 1;
+      const col2 = (c2 / 8) | 0, val2 = (c2 % 8) + 1;
+
+      if (val0 === val1 && val1 === val2) return (val0 + 1) * 10;
+
+      let a = val0, b = val1, c = val2;
+      if (a > b) { const t = a; a = b; b = t; }
+      if (b > c) { const t = b; b = c; c = t; }
+      if (a > b) { const t = a; a = b; b = t; }
+
+      if (b === a + 1 && c === a + 2) {
+        return (col0 === col1 && col1 === col2) ? (a + 4) * 10 : a * 10;
+      }
+      return 0;
+    }
+
+    const COMBO_MAP = new Map();
+    for (let c0 = 0; c0 < 24; c0++) {
+      for (let c1 = c0 + 1; c1 < 24; c1++) {
+        for (let c2 = c1 + 1; c2 < 24; c2++) {
+          const pts = scoreComboCards(c0, c1, c2);
+          if (pts > 0) COMBO_MAP.set((1 << c0) | (1 << c1) | (1 << c2), pts);
+        }
+      }
+    }
+
+    function findCombosInHand(handMask) {
+      const cards = maskToCards(handMask);
+      const n = cards.length;
+      if (n < 3) return [];
+      const found = [];
+      for (let i = 0; i < n - 2; i++) {
+        const bi = 1 << cards[i];
+        for (let j = i + 1; j < n - 1; j++) {
+          const bij = bi | (1 << cards[j]);
+          for (let k = j + 1; k < n; k++) {
+            const m = bij | (1 << cards[k]);
+            const pts = COMBO_MAP.get(m);
+            if (pts) found.push({ mask: m, pts });
+          }
+        }
+      }
+      if (found.length > 1) found.sort((a, b) => (b.pts - a.pts) || (a.mask - b.mask));
+      return found;
+    }
+
+    function legalActions(handMask, unseenMask) {
+      const acts = [];
+      for (const cb of findCombosInHand(handMask)) {
+        acts.push({ kind: "combo", mask: cb.mask, points: cb.pts });
+      }
+      if (unseenMask !== 0) {
+        let m = handMask;
+        while (m) {
+          const lsb = m & -m;
+          acts.push({ kind: "discard", mask: lsb, points: 0 });
+          m ^= lsb;
+        }
+      }
+      return acts;
+    }
+
+    function isTerminal(handMask, unseenMask) {
+      return unseenMask === 0 && findCombosInHand(handMask).length === 0;
+    }
+
+    function chestTierKey(score) {
+      return score >= 400 ? "Altin" : score >= 300 ? "Gumus" : "Bronz";
+    }
+    function chestTierLabel(score) {
+      return score >= 400 ? "Altın" : score >= 300 ? "Gümüş" : "Bronz";
+    }
+
+    function canonicalizePair(maskA, maskB) {
+      let p0 = ((maskA & 0xFF) << 8) | (maskB & 0xFF);
+      let p1 = (((maskA >> 8) & 0xFF) << 8) | ((maskB >> 8) & 0xFF);
+      let p2 = (((maskA >> 16) & 0xFF) << 8) | ((maskB >> 16) & 0xFF);
+      if (p0 > p1) { const t = p0; p0 = p1; p1 = t; }
+      if (p1 > p2) { const t = p1; p1 = p2; p2 = t; }
+      if (p0 > p1) { const t = p0; p0 = p1; p1 = t; }
+      return p0 * 4294967296 + p1 * 65536 + p2;
+    }
+
+    function iterDrawMasks(uCards, k) {
+      const u = uCards.length;
+      if (k <= 0) return [0];
+      if (k >= u) {
+        let m = 0;
+        for (let i = 0; i < u; i++) m |= (1 << uCards[i]);
+        return [m];
+      }
+      if (k === 1) return uCards.map(c => 1 << c);
+      const out = [];
+      if (k === 2) {
+        for (let i = 0; i < u - 1; i++) {
+          const bi = 1 << uCards[i];
+          for (let j = i + 1; j < u; j++) out.push(bi | (1 << uCards[j]));
+        }
+        return out;
+      }
+      for (let i = 0; i < u - 2; i++) {
+        const bi = 1 << uCards[i];
+        for (let j = i + 1; j < u - 1; j++) {
+          const bij = bi | (1 << uCards[j]);
+          for (let m = j + 1; m < u; m++) out.push(bij | (1 << uCards[m]));
+        }
+      }
+      return out;
+    }
+
+    // Hierarchical chest fallback (1e-3 tolerance)
+    function hierarchyCriteria(objective) {
+      if (objective === "p_gold") return [["p_gold", 1e-3], ["p_silver", 1e-3], ["e_rem", 0]];
+      if (objective === "p_silver") return [["p_silver", 1e-3], ["p_gold", 1e-3], ["e_rem", 0]];
+      if (objective === "p_500") return [["p_500", 1e-3], ["p_gold", 1e-3], ["p_silver", 1e-3], ["e_rem", 0]];
+      if (objective === "custom") return [["p_custom", 1e-3], ["e_rem", 0]];
+      return [["e_rem", 0.05], ["p_gold", 1e-3], ["p_silver", 1e-3]];
+    }
+
+    function selectBestHierarchical(cands, objective) {
+      let alive = cands.map((_, i) => i);
+      const steps = hierarchyCriteria(objective);
+      for (let s = 0; s < steps.length; s++) {
+        const [field, tol] = steps[s];
+        let bestV = -Infinity;
+        for (let i = 0; i < alive.length; i++) {
+          const v = cands[alive[i]][field];
+          if (v > bestV) bestV = v;
+        }
+        const eps = tol > 0 ? tol : 1e-9;
+        alive = alive.filter(idx => cands[idx][field] >= bestV - eps);
+        if (alive.length === 1) return alive[0];
+      }
+      return alive[0];
+    }
+
+    function sortEvalsHierarchical(evals, objective) {
+      const rem = evals.slice();
+      const ordered = [];
+      while (rem.length > 0) {
+        ordered.push(rem.splice(selectBestHierarchical(rem, objective), 1)[0]);
+      }
+      return ordered;
+    }
+
+    // Exact endgame solver (u <= 6)
+    class ExactEndgameSolver {
+      constructor() {
+        this.eState = new Map();
+        this.eAfter = new Map();
+        this.tState = new Map();
+        this.tAfter = new Map();
+      }
+      clear() {
+        this.eState.clear(); this.eAfter.clear();
+        this.tState.clear(); this.tAfter.clear();
+      }
+      solveEState(handMask, unseenMask) {
+        if (popcount(handMask) + popcount(unseenMask) < 3) return 0;
+        const key = canonicalizePair(handMask, unseenMask);
+        const cached = this.eState.get(key);
+        if (cached !== undefined) return cached;
+
+        let best = 0;
+        const combos = findCombosInHand(handMask);
+        for (let i = 0; i < combos.length; i++) {
+          const val = combos[i].pts + this.solveEAfter(handMask ^ combos[i].mask, unseenMask);
+          if (val > best) best = val;
+        }
+        if (unseenMask !== 0) {
+          let m = handMask;
+          while (m) {
+            const lsb = m & -m;
+            const val = this.solveEAfter(handMask ^ lsb, unseenMask);
+            if (val > best) best = val;
+            m ^= lsb;
+          }
+        }
+        this.eState.set(key, best);
+        return best;
+      }
+      solveEAfter(keptMask, unseenMask) {
+        if (unseenMask === 0) return popcount(keptMask) < 3 ? 0 : this.solveEState(keptMask, 0);
+        const key = canonicalizePair(keptMask, unseenMask);
+        const cached = this.eAfter.get(key);
+        if (cached !== undefined) return cached;
+
+        const need = HAND_LIMIT - popcount(keptMask);
+        const uCards = maskToCards(unseenMask);
+        const u = uCards.length;
+        const drawK = need < u ? need : u;
+
+        let res = 0;
+        if (drawK <= 0) res = this.solveEState(keptMask, unseenMask);
+        else if (drawK === u) res = this.solveEState(keptMask | unseenMask, 0);
+        else {
+          const draws = iterDrawMasks(uCards, drawK);
+          let total = 0;
+          for (let i = 0; i < draws.length; i++) total += this.solveEState(keptMask | draws[i], unseenMask ^ draws[i]);
+          res = total / draws.length;
+        }
+        this.eAfter.set(key, res);
+        return res;
+      }
+      solveTState(handMask, unseenMask, remNeeded) {
+        if (remNeeded <= 0) return 1.0;
+        const nAlive = popcount(handMask) + popcount(unseenMask);
+        if (remNeeded > ((nAlive / 3) | 0) * 100) return 0.0;
+
+        const ckey = canonicalizePair(handMask, unseenMask);
+        let inner = this.tState.get(remNeeded);
+        if (inner !== undefined) {
+          const cached = inner.get(ckey);
+          if (cached !== undefined) return cached;
+        } else {
+          inner = new Map();
+          this.tState.set(remNeeded, inner);
+        }
+
+        let best = 0.0;
+        const combos = findCombosInHand(handMask);
+        for (let i = 0; i < combos.length; i++) {
+          const nextRem = remNeeded - combos[i].pts;
+          if (nextRem <= 0) { best = 1.0; break; }
+          const val = this.solveTAfter(handMask ^ combos[i].mask, unseenMask, nextRem);
+          if (val > best) { best = val; if (best >= 1.0 - 1e-12) { best = 1.0; break; } }
+        }
+        if (best < 1.0 && unseenMask !== 0 && remNeeded <= (((nAlive - 1) / 3) | 0) * 100) {
+          let m = handMask;
+          while (m) {
+            const lsb = m & -m;
+            const val = this.solveTAfter(handMask ^ lsb, unseenMask, remNeeded);
+            if (val > best) { best = val; if (best >= 1.0 - 1e-12) { best = 1.0; break; } }
+            m ^= lsb;
+          }
+        }
+        inner.set(ckey, best);
+        return best;
+      }
+      solveTAfter(keptMask, unseenMask, remNeeded) {
+        if (remNeeded <= 0) return 1.0;
+        const nAlive = popcount(keptMask) + popcount(unseenMask);
+        if (remNeeded > ((nAlive / 3) | 0) * 100) return 0.0;
+        if (unseenMask === 0) return this.solveTState(keptMask, 0, remNeeded);
+
+        const ckey = canonicalizePair(keptMask, unseenMask);
+        let inner = this.tAfter.get(remNeeded);
+        if (inner !== undefined) {
+          const cached = inner.get(ckey);
+          if (cached !== undefined) return cached;
+        } else {
+          inner = new Map();
+          this.tAfter.set(remNeeded, inner);
+        }
+
+        const need = HAND_LIMIT - popcount(keptMask);
+        const uCards = maskToCards(unseenMask);
+        const u = uCards.length;
+        const drawK = need < u ? need : u;
+
+        let res = 0.0;
+        if (drawK <= 0) res = this.solveTState(keptMask, unseenMask, remNeeded);
+        else if (drawK === u) res = this.solveTState(keptMask | unseenMask, 0, remNeeded);
+        else {
+          const draws = iterDrawMasks(uCards, drawK);
+          let total = 0.0;
+          for (let i = 0; i < draws.length; i++) total += this.solveTState(keptMask | draws[i], unseenMask ^ draws[i], remNeeded);
+          res = total / draws.length;
+        }
+        inner.set(ckey, res);
+        return res;
+      }
+      rankActions(handMask, unseenMask, currentScore, objective, customTarget) {
+        if (this.eState.size > 60000 || this.tState.size > 40) this.clear();
+        const acts = legalActions(handMask, unseenMask);
+        const evals = acts.map(act => {
+          const kept = handMask ^ act.mask;
+          const ns = currentScore + act.points;
+          const e_rem = act.points + this.solveEAfter(kept, unseenMask);
+          const p_gold = this.solveTAfter(kept, unseenMask, Math.max(0, 400 - ns));
+          const p_silver = this.solveTAfter(kept, unseenMask, Math.max(0, 300 - ns));
+          const p_500 = objective === "p_500" ? this.solveTAfter(kept, unseenMask, Math.max(0, 500 - ns)) : 0.0;
+          const p_custom = objective === "custom" ? this.solveTAfter(kept, unseenMask, Math.max(0, customTarget - ns)) : p_gold;
+          const primary =
+            objective === "e_rem" ? e_rem :
+            objective === "p_gold" ? p_gold :
+            objective === "p_silver" ? p_silver :
+            objective === "p_500" ? p_500 : p_custom;
+          return { action: act, primary, e_rem, p_gold, p_silver, p_500, p_custom };
+        });
+        return sortEvalsHierarchical(evals, objective);
+      }
+    }
+
+    const exactSolver = new ExactEndgameSolver();
+
+    // Neural engine (Off-main-thread Classic Web Worker + main-thread fallback)
+    let session = null;
+    let engineReady = false;
+    let solverWorker = null;
+    let useWorker = false;
+    let activeRankContext = null;
+
+    function loadOrtScriptFallback() {
+      if (typeof ort !== "undefined") return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js";
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("ort.min.js yüklenemedi"));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function initEngineFallback() {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      try {
+        await loadOrtScriptFallback();
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.proxy = false;
+        session = await ort.InferenceSession.create("./yabby_okey.onnx", { executionProviders: ["wasm"] });
+        engineReady = true;
+        dot.className = "dot ready";
+        txt.textContent = "Hazır";
+      } catch (err) {
+        console.error("Model yuklenemedi:", err);
+        dot.className = "dot err";
+        txt.textContent = "Hata";
+      }
+      render();
+    }
+
+    async function initEngine() {
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      if (typeof Worker !== "undefined") {
+        try {
+          const w = new Worker("./okey.worker.js");
+          solverWorker = w;
+          w.onmessage = (e) => {
+            const msg = e.data;
+            if (!msg) return;
+            if (msg.type === "ready") {
+              useWorker = true;
+              engineReady = true;
+              dot.className = "dot ready";
+              txt.textContent = "Hazır";
+              render();
+            } else if (msg.type === "error") {
+              console.warn("Okey Worker hata, ana thread fallback:", msg.message);
+              w.terminate();
+              solverWorker = null;
+              useWorker = false;
+              initEngineFallback();
+            } else if (msg.type === "result") {
+              if (msg.requestId !== renderToken || !activeRankContext) return;
+              applyRankedToUI(
+                activeRankContext,
+                msg.ranked || [],
+                Boolean(msg.isExact),
+                msg.dt || 0,
+                msg.phase === "fast"
+              );
+            } else if (msg.type === "rank_error") {
+              console.error("Okey Worker rank hatasi:", msg.message);
+            }
+          };
+          w.onerror = () => {
+            if (!useWorker) {
+              w.terminate();
+              solverWorker = null;
+              initEngineFallback();
+            }
+          };
+          w.postMessage({ type: "init", modelUrl: new URL("./yabby_okey.onnx", window.location.href).href });
+          return;
+        } catch (err) {
+          console.warn("Worker olusturulamadi, fallback:", err);
+        }
+      }
+      await initEngineFallback();
+    }
+
+    function lookupThresh(out57, off, rem) {
+      if (rem <= 0) return 1.0;
+      if (rem > 560) return 0.0;
+      return Math.min(1.0, Math.max(0.0, out57[off + Math.ceil(rem / 10) - 1]));
+    }
+
+    async function runBatch(pairs) {
+      const N = pairs.length;
+      if (N === 0) return new Float32Array(0);
+      const input = new Float32Array(N * 48);
+      for (let i = 0; i < N; i++) {
+        const kept = pairs[i][0], unseen = pairs[i][1], off = i * 48;
+        for (let b = 0; b < 24; b++) {
+          if ((kept >> b) & 1) input[off + b] = 1.0;
+          if ((unseen >> b) & 1) input[off + 24 + b] = 1.0;
+        }
+      }
+      const res = await session.run({ state: new ort.Tensor("float32", input, [N, 48]) });
+      return res.values.data;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function sampleCrn3Draws(uCards, count, seed) {
+      const u = uCards.length;
+      const rng = mulberry32(seed);
+      const seen = new Set();
+      const out = [];
+      let guard = 0;
+      const maxAttempts = count * 12;
+      while (out.length < count && guard++ < maxAttempts) {
+        const i = Math.floor(rng() * u);
+        let j = Math.floor(rng() * (u - 1));
+        if (j >= i) j++;
+        let k = Math.floor(rng() * (u - 2));
+        const a = Math.min(i, j), b = Math.max(i, j);
+        if (k >= a) k++;
+        if (k >= b) k++;
+        const m = (1 << uCards[i]) | (1 << uCards[j]) | (1 << uCards[k]);
+        if (!seen.has(m)) {
+          seen.add(m);
+          out.push(m);
+        }
+      }
+      return out;
+    }
+
+    async function rankActionsNeural(handMask, unseenMask, currentScore, objective, customTarget, deepMode) {
+      const acts = legalActions(handMask, unseenMask);
+      if (acts.length === 0) return [];
+
+      let evals = [];
+      if (!deepMode) {
+        const out = await runBatch(acts.map(a => [handMask ^ a.mask, unseenMask]));
+        evals = acts.map((act, i) => {
+          const ns = currentScore + act.points, off = i * 57;
+          const p_gold = lookupThresh(out, off, 400 - ns);
+          const p_silver = lookupThresh(out, off, 300 - ns);
+          const p_500 = lookupThresh(out, off, 500 - ns);
+          const p_custom = lookupThresh(out, off, customTarget - ns);
+          const e_rem = act.points + Math.max(0.0, out[off + 56]);
+          const primary =
+            objective === "e_rem" ? e_rem :
+            objective === "p_gold" ? p_gold :
+            objective === "p_silver" ? p_silver :
+            objective === "p_500" ? p_500 : p_custom;
+          return { action: act, primary, e_rem, p_gold, p_silver, p_500, p_custom };
+        });
+      } else {
+        const uCards = maskToCards(unseenMask);
+        const u = uCards.length;
+        const flatPairs = [];
+        const dedupMap = new Map();
+        const actBranches = [];
+
+        // Ortak deterministik CRN 3-kart cekimleri (u > 9 icin M=48 tekrarsiz, tum kombolar paylasir)
+        const crnSeed = (handMask ^ Math.imul(unseenMask, 2654435761)) >>> 0;
+        const sharedComboDraws = u > 9 ? sampleCrn3Draws(uCards, 48, crnSeed) : null;
+
+        for (let a = 0; a < acts.length; a++) {
+          const act = acts[a];
+          const kept = handMask ^ act.mask;
+          const ns = currentScore + act.points;
+          const drawK = Math.min(HAND_LIMIT - popcount(kept), u);
+          let draws;
+          if (drawK <= 0) {
+            draws = [0];
+          } else if (act.kind === "discard" || drawK < 3 || u <= 9 || drawK >= u) {
+            draws = iterDrawMasks(uCards, drawK);
+          } else {
+            draws = sharedComboDraws;
+          }
+
+          const branches = [];
+          for (let d = 0; d < draws.length; d++) {
+            const nh = kept | draws[d], nu = unseenMask ^ draws[d];
+            const nActs = legalActions(nh, nu);
+            const refs = [];
+            for (let na = 0; na < nActs.length; na++) {
+              const kept2 = nh ^ nActs[na].mask;
+              const ckey = canonicalizePair(kept2, nu);
+              let idx = dedupMap.get(ckey);
+              if (idx === undefined) {
+                idx = flatPairs.length;
+                dedupMap.set(ckey, idx);
+                flatPairs.push([kept2, nu]);
+              }
+              refs.push({ pts: nActs[na].points, idx });
+            }
+            branches.push({ ns, refs });
+          }
+          actBranches.push({ act, branches });
+        }
+
+        const out = await runBatch(flatPairs);
+        evals = actBranches.map(({ act, branches }) => {
+          let sG = 0, sS = 0, s5 = 0, sC = 0, sE = 0;
+          for (let b = 0; b < branches.length; b++) {
+            const { ns, refs } = branches[b];
+            if (refs.length === 0) {
+              sG += ns >= 400 ? 1 : 0; sS += ns >= 300 ? 1 : 0;
+              s5 += ns >= 500 ? 1 : 0; sC += ns >= customTarget ? 1 : 0;
+              continue;
+            }
+            let bG = 0, bS = 0, b5 = 0, bC = 0, bE = 0;
+            for (let r = 0; r < refs.length; r++) {
+              const off = refs[r].idx * 57, ns2 = ns + refs[r].pts;
+              const g = lookupThresh(out, off, 400 - ns2);
+              const s = lookupThresh(out, off, 300 - ns2);
+              const f = lookupThresh(out, off, 500 - ns2);
+              const c = lookupThresh(out, off, customTarget - ns2);
+              const e = refs[r].pts + Math.max(0.0, out[off + 56]);
+              if (g > bG) bG = g; if (s > bS) bS = s; if (f > b5) b5 = f;
+              if (c > bC) bC = c; if (e > bE) bE = e;
+            }
+            sG += bG; sS += bS; s5 += b5; sC += bC; sE += bE;
+          }
+          const nb = branches.length;
+          const p_gold = sG / nb, p_silver = sS / nb, p_500 = s5 / nb, p_custom = sC / nb;
+          const e_rem = act.points + sE / nb;
+          const primary =
+            objective === "e_rem" ? e_rem :
+            objective === "p_gold" ? p_gold :
+            objective === "p_silver" ? p_silver :
+            objective === "p_500" ? p_500 : p_custom;
+          return { action: act, primary, e_rem, p_gold, p_silver, p_500, p_custom };
+        });
+      }
+      return sortEvalsHierarchical(evals, objective);
+    }
+
+    // App State
+    let appMode = "play"; // "play" | "solver"
+    let playState = null;
+    let solverState = { handMask: 0, unseenMask: FULL_DECK_MASK, usedMask: 0, score: 0 };
+    let playUndo = [];
+    let solverUndo = [];
+    let selectedCards = [];
+    let lastRanked = [];
+    let renderToken = 0;
+    let showHint = true;
+
+    function toggleHint() {
+      showHint = !showHint;
+      const btn = document.getElementById("btnHint");
+      if (btn) btn.textContent = showHint ? "İpucu: Açık" : "İpucu: Kapalı";
+      render();
+    }
+
+    function curState() { return appMode === "play" ? playState : solverState; }
+    function curUndo() { return appMode === "play" ? playUndo : solverUndo; }
+
+    function shuffleDeck() {
+      const arr = Array.from({ length: 24 }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function newPlayGame() {
+      const deck = shuffleDeck();
+      const handArr = deck.splice(deck.length - 5, 5);
+      let hm = 0;
+      for (const c of handArr) hm |= (1 << c);
+      playState = { deck, handMask: hm, unseenMask: FULL_DECK_MASK ^ hm, usedMask: 0, score: 0 };
+      playUndo = [];
+      selectedCards = [];
+      render();
+    }
+
+    function resetSolver() {
+      solverState = { handMask: 0, unseenMask: FULL_DECK_MASK, usedMask: 0, score: 0 };
+      solverUndo = [];
+      document.getElementById("solverScoreInput").value = 0;
+      selectedCards = [];
+      render();
+    }
+
+    function pushSolverUndo() {
+      solverUndo.push({
+        handMask: solverState.handMask,
+        unseenMask: solverState.unseenMask,
+        usedMask: solverState.usedMask,
+        score: solverState.score,
+      });
+    }
+
+    function resetCurrentMode() {
+      if (appMode === "play") newPlayGame();
+      else resetSolver();
+    }
+
+    function setMode(m) {
+      appMode = m;
+      selectedCards = [];
+      document.getElementById("tabPlay").classList.toggle("active", m === "play");
+      document.getElementById("tabSolver").classList.toggle("active", m === "solver");
+      document.getElementById("solverBar").classList.toggle("show", m === "solver");
+      document.getElementById("btnNew").textContent = m === "play" ? "Yeni Oyun" : "Sıfırla";
+      document.getElementById("handHint").textContent = "Sol Tık: 3'lü Seç • Sağ Tık: At";
+      render();
+    }
+
+    function nudgeSolverScore(delta) {
+      pushSolverUndo();
+      const el = document.getElementById("solverScoreInput");
+      const v = Math.max(0, Math.min(560, (parseInt(el.value, 10) || 0) + delta));
+      el.value = v;
+      solverState.score = v;
+      render();
+    }
+
+    function onSolverScoreChange() {
+      pushSolverUndo();
+      const el = document.getElementById("solverScoreInput");
+      const v = Math.max(0, Math.min(560, Math.round((parseInt(el.value, 10) || 0) / 10) * 10));
+      el.value = v;
+      solverState.score = v;
+      render();
+    }
+
+    // Çözücüde 24 kartlık destede sol tık: Destede -> Elde (max 5), Elde -> Destede, Gitti -> Destede
+    function clickDeckCardInSolver(cid) {
+      if (appMode !== "solver") return;
+      const bit = 1 << cid;
+      pushSolverUndo();
+      if (solverState.unseenMask & bit) {
+        if (popcount(solverState.handMask) < HAND_LIMIT) {
+          solverState.unseenMask ^= bit;
+          solverState.handMask |= bit;
+        } else {
+          solverUndo.pop();
+          return;
+        }
+      } else if (solverState.handMask & bit) {
+        solverState.handMask ^= bit;
+        solverState.unseenMask |= bit;
+        selectedCards = selectedCards.filter(x => x !== cid);
+      } else {
+        solverState.usedMask ^= bit;
+        solverState.unseenMask |= bit;
+      }
+      render();
+    }
+
+    // Çözücüde 24 kartlık destede sağ tık: Kartı doğrudan Gitti <-> Destede yap (orta oyun kurulumu için)
+    function rightClickDeckCardInSolver(cid) {
+      if (appMode !== "solver") return;
+      const bit = 1 << cid;
+      pushSolverUndo();
+      if (solverState.usedMask & bit) {
+        solverState.usedMask ^= bit;
+        solverState.unseenMask |= bit;
+      } else {
+        if (solverState.handMask & bit) {
+          solverState.handMask ^= bit;
+          selectedCards = selectedCards.filter(x => x !== cid);
+        }
+        if (solverState.unseenMask & bit) solverState.unseenMask ^= bit;
+        solverState.usedMask |= bit;
+      }
+      render();
+    }
+
+    function getNeedCards(st) {
+      if (appMode !== "solver") return 0;
+      const u = popcount(st.unseenMask);
+      if (u === 0) return 0;
+      return Math.max(0, Math.min(HAND_LIMIT - popcount(st.handMask), u));
+    }
+
+    function applyAction(act) {
+      const st = curState();
+      if (!act || (st.handMask & act.mask) !== act.mask) return;
+      if (act.kind === "discard" && st.unseenMask === 0) return;
+      if (act.kind === "combo" && !COMBO_MAP.has(act.mask)) return;
+      if (appMode === "solver" && getNeedCards(st) > 0) return;
+
+      if (appMode === "solver") {
+        pushSolverUndo();
+        solverState.handMask ^= act.mask;
+        solverState.usedMask |= act.mask;
+        solverState.score += act.points;
+        document.getElementById("solverScoreInput").value = solverState.score;
+        selectedCards = [];
+        render();
+        return;
+      }
+      if (isTerminal(playState.handMask, playState.unseenMask)) return;
+      playUndo.push({
+        deck: playState.deck.slice(),
+        handMask: playState.handMask,
+        unseenMask: playState.unseenMask,
+        usedMask: playState.usedMask,
+        score: playState.score,
+      });
+      playState.handMask ^= act.mask;
+      playState.usedMask |= act.mask;
+      playState.score += act.points;
+      const need = HAND_LIMIT - popcount(playState.handMask);
+      for (let i = 0; i < need && playState.deck.length > 0; i++) {
+        const cid = playState.deck.pop();
+        playState.unseenMask ^= (1 << cid);
+        playState.handMask |= (1 << cid);
+      }
+      selectedCards = [];
+      render();
+    }
+
+    function undoMove() {
+      const stack = curUndo();
+      if (!stack.length) return;
+      if (appMode === "play") {
+        playState = stack.pop();
+      } else {
+        solverState = stack.pop();
+        document.getElementById("solverScoreInput").value = solverState.score;
+      }
+      selectedCards = [];
+      render();
+    }
+
+    function applyBestMove() {
+      if (lastRanked.length > 0) applyAction(lastRanked[0].action);
+    }
+
+    function toggleSelectCard(cid) {
+      const st = curState();
+      if (getNeedCards(st) > 0 || isTerminal(st.handMask, st.unseenMask)) return;
+      const idx = selectedCards.indexOf(cid);
+      if (idx >= 0) selectedCards.splice(idx, 1);
+      else {
+        if (selectedCards.length >= 3) selectedCards.shift();
+        selectedCards.push(cid);
+      }
+      renderHandAndCombo();
+    }
+
+    function discardCard(cid) {
+      const st = curState();
+      if (getNeedCards(st) > 0 || st.unseenMask === 0 || isTerminal(st.handMask, st.unseenMask)) return;
+      applyAction({ kind: "discard", mask: 1 << cid, points: 0 });
+    }
+
+    function playSelectedCombo() {
+      const st = curState();
+      if (getNeedCards(st) > 0 || selectedCards.length !== 3) return;
+      const pts = scoreComboCards(selectedCards[0], selectedCards[1], selectedCards[2]);
+      if (pts <= 0) return;
+      const mask = (1 << selectedCards[0]) | (1 << selectedCards[1]) | (1 << selectedCards[2]);
+      applyAction({ kind: "combo", mask, points: pts });
+    }
+
+    function formatAction(act) {
+      const cards = maskToCards(act.mask);
+      if (act.kind === "combo") {
+        return `${cards.map(cardShort).join(" + ")} (+${act.points})`;
+      }
+      return `${cardLabel(cards[0])} At`;
+    }
+
+    async function render() {
+      const myToken = ++renderToken;
+      const st = curState();
+      const u = popcount(st.unseenMask);
+      const h = popcount(st.handMask);
+      const done = appMode === "play" && isTerminal(st.handMask, st.unseenMask);
+
+      const objective = document.getElementById("objectiveSelect").value;
+      const customEl = document.getElementById("customTargetInput");
+      customEl.style.display = objective === "custom" ? "inline-block" : "none";
+      const customTarget = Math.min(560, Math.max(10, Math.round((parseInt(customEl.value, 10) || 350) / 10) * 10));
+      const deepMode = document.getElementById("chkDeepMode").checked;
+
+      document.getElementById("statScore").textContent = st.score;
+      document.getElementById("statDeck").textContent = u;
+      const tierEl = document.getElementById("statTier");
+      tierEl.textContent = chestTierLabel(st.score);
+      tierEl.className = "kpi-val tier-" + chestTierKey(st.score);
+      document.getElementById("btnUndo").disabled = curUndo().length === 0;
+
+      // Çözücüde el tamamlanmadan (u > 0 ve elde < 5 kart varken) gereksiz arama yapma!
+      const needCards = (appMode === "solver" && u > 0) ? Math.min(HAND_LIMIT - h, u) : 0;
+      const solverDone = appMode === "solver" && u === 0 && findCombosInHand(st.handMask).length === 0;
+      const effectiveDone = done || solverDone;
+
+      if (appMode === "solver") {
+        const guide = document.getElementById("solverGuide");
+        if (needCards > 0) {
+          guide.innerHTML = st.usedMask === 0
+            ? `<b>Başlangıç elini girin:</b> Alttan ${needCards} kart daha seçin (${h}/5)`
+            : `<b>Yeni çekilen ${needCards} kartı seçin</b> (${h}/5) • Sağ tık: Gitti`;
+        } else if (solverDone) {
+          guide.innerHTML = `<b>Oyun tamamlandı.</b> Yeni el için Sıfırla'ya basın.`;
+        } else {
+          guide.innerHTML = `<b>El hazır!</b> Kombo için sol tık, atmak için sağ tık veya Öneriyi Uygula.`;
+        }
+      }
+
+      const banner = document.getElementById("doneBanner");
+      if (effectiveDone) {
+        banner.style.display = "block";
+        banner.innerHTML = `<h3>Oyun Bitti — ${st.score} Puan (${chestTierLabel(st.score)} Sandık)</h3>
+          <p>${st.score >= 500 ? "Tebrikler! 500+ rekor barajını geçtiniz." : "Yeni bir el başlatabilir veya Geri Al ile farklı yolları deneyebilirsiniz."}</p>`;
+      } else {
+        banner.style.display = "none";
+      }
+
+      const t0 = performance.now();
+      let ranked = [];
+      let isExact = false;
+      const exactLimit = deepMode ? 7 : 6;
+      const canSolve = !effectiveDone && needCards === 0 && h > 0 && (u > 0 || findCombosInHand(st.handMask).length > 0);
+
+      const listEl = document.getElementById("movesList");
+      const applyBtn = document.getElementById("btnApply");
+      const ctx = { st, u, h, needCards, effectiveDone, objective, deepMode, exactLimit };
+      activeRankContext = ctx;
+
+      if (canSolve) {
+        if (useWorker && solverWorker && (engineReady || u <= exactLimit)) {
+          // Immediately render hand & deck so UI feels 0ms responsive while worker computes
+          renderHandAndCombo();
+          renderDeckGrid();
+          solverWorker.postMessage({
+            type: "rank",
+            requestId: myToken,
+            handMask: st.handMask,
+            unseenMask: st.unseenMask,
+            currentScore: st.score,
+            objective,
+            customTarget,
+            deepMode,
+            exactLimit,
+          });
+          return;
+        }
+        if (u <= exactLimit) {
+          isExact = true;
+          ranked = exactSolver.rankActions(st.handMask, st.unseenMask, st.score, objective, customTarget);
+        } else if (engineReady && session) {
+          // Fallback main-thread async path
+          lastRanked = [];
+          applyBtn.disabled = true;
+          listEl.style.pointerEvents = "none";
+          listEl.style.opacity = "0.6";
+          ranked = await rankActionsNeural(st.handMask, st.unseenMask, st.score, objective, customTarget, deepMode);
+          if (myToken !== renderToken) return;
+        }
+      }
+      listEl.style.pointerEvents = "";
+      listEl.style.opacity = "";
+      const dt = performance.now() - t0;
+      applyRankedToUI(ctx, ranked, isExact, dt, false);
+    }
+
+    function applyRankedToUI(ctx, ranked, isExact, dt, isFastPreview) {
+      const { st, u, h, needCards, effectiveDone, objective, deepMode, exactLimit } = ctx;
+      const listEl = document.getElementById("movesList");
+      const applyBtn = document.getElementById("btnApply");
+      listEl.style.pointerEvents = "";
+      listEl.style.opacity = "";
+      lastRanked = ranked;
+
+      const recCard = document.getElementById("recCard");
+      const recLabel = document.getElementById("recLabel");
+      const recMain = document.getElementById("recMain");
+
+      if (effectiveDone) {
+        recCard.className = "rec-card";
+        recLabel.textContent = "Sonuç";
+        recMain.textContent = `${st.score} Puan • ${chestTierLabel(st.score)}`;
+      } else if (!showHint) {
+        recCard.className = "rec-card";
+        recLabel.textContent = "Öneri Kapalı";
+        recMain.textContent = "İpucu gizlendi";
+      } else if (needCards > 0) {
+        recCard.className = "rec-card discard";
+        recLabel.textContent = st.usedMask === 0 ? "Başlangıç Eli" : "Kart Bekleniyor";
+        recMain.textContent = st.usedMask === 0
+          ? `${needCards} kart daha seçin (${h}/5)`
+          : `Çekilen ${needCards} kartı seçin (${h}/5)`;
+      } else if (!engineReady && u > exactLimit) {
+        recCard.className = "rec-card";
+        recLabel.textContent = "Hazırlanıyor";
+        recMain.textContent = "Model yükleniyor...";
+      } else if (ranked.length > 0) {
+        const top = ranked[0].action;
+        recCard.className = "rec-card" + (top.kind === "discard" ? " discard" : "");
+        recLabel.textContent = isExact
+          ? "Kesin En İyi Hamle"
+          : isFastPreview
+            ? "Hızlı Öneri (Derin Analiz Sürüyor...)"
+            : (deepMode ? "Derin Analiz Önerisi" : "Önerilen Hamle");
+        recMain.textContent = formatAction(top);
+      } else {
+        recCard.className = "rec-card";
+        recLabel.textContent = "Durum";
+        recMain.textContent = "Geçerli hamle yok";
+      }
+
+      applyBtn.disabled = !showHint || ranked.length === 0;
+      document.getElementById("solveMs").textContent = (showHint && ranked.length) ? `${dt.toFixed(1)} ms` : "";
+
+      if (effectiveDone) {
+        setMetrics(st.score >= 400 ? 1 : 0, st.score >= 300 ? 1 : 0, st.score, true);
+      } else if (showHint && ranked.length > 0) {
+        const b = ranked[0];
+        setMetrics(b.p_gold, b.p_silver, st.score + b.e_rem, isExact);
+      } else {
+        document.getElementById("mGold").textContent = "—";
+        document.getElementById("mSilver").textContent = "—";
+        document.getElementById("mEscore").textContent = "—";
+        document.getElementById("barGold").style.width = "0%";
+        document.getElementById("barSilver").style.width = "0%";
+      }
+
+      listEl.innerHTML = "";
+      if (!showHint && !effectiveDone) {
+        listEl.innerHTML = `<div style="color:var(--muted); font-size:0.78rem; padding:8px 2px;">İpucu kapalı. Görmek için İpucu butonuna basın.</div>`;
+      } else {
+        ranked.forEach((ev, idx) => {
+          const item = document.createElement("div");
+          item.className = "m-item" + (idx === 0 ? " best" : "");
+          item.onclick = () => applyAction(ev.action);
+          const valText = objective === "e_rem"
+            ? `${(st.score + ev.e_rem).toFixed(1)} p`
+            : `%${((objective === "p_gold" ? ev.p_gold : objective === "p_silver" ? ev.p_silver : objective === "p_500" ? ev.p_500 : ev.p_custom) * 100).toFixed(1)}`;
+          item.innerHTML = `
+            <div>
+              <div class="m-name">${idx + 1}. ${formatAction(ev.action)}</div>
+              <div class="m-sub">Altın %${(ev.p_gold * 100).toFixed(1)} • Gümüş %${(ev.p_silver * 100).toFixed(1)} • ${(st.score + ev.e_rem).toFixed(0)} p</div>
+            </div>
+            <div class="m-val">${valText}</div>
+          `;
+          listEl.appendChild(item);
+        });
+      }
+
+      renderHandAndCombo();
+      renderDeckGrid();
+    }
+
+    function setMetrics(pGold, pSilver, estScore, isExact) {
+      const pre = isExact ? "" : "~";
+      document.getElementById("mGold").textContent = `${pre}%${(pGold * 100).toFixed(1)}`;
+      document.getElementById("mSilver").textContent = `${pre}%${(pSilver * 100).toFixed(1)}`;
+      document.getElementById("mEscore").textContent = `${pre}${estScore.toFixed(1)}`;
+      document.getElementById("barGold").style.width = `${Math.min(100, pGold * 100).toFixed(1)}%`;
+      document.getElementById("barSilver").style.width = `${Math.min(100, pSilver * 100).toFixed(1)}%`;
+    }
+
+    function renderHandAndCombo() {
+      const st = curState();
+      const handRow = document.getElementById("handRow");
+      handRow.innerHTML = "";
+      const cards = maskToCards(st.handMask);
+      const bestAct = (showHint && lastRanked.length > 0) ? lastRanked[0].action : null;
+
+      if (cards.length === 0) {
+        handRow.innerHTML = `<span style="color:var(--muted); font-size:0.82rem;">Elde kart yok</span>`;
+      } else {
+        cards.forEach(cid => {
+          const col = cardColor(cid), val = cardValue(cid);
+          const el = document.createElement("div");
+          el.className = `tile c${col}`;
+          if (selectedCards.includes(cid)) el.classList.add("selected");
+
+          let badge = `<span style="height:14px;"></span>`;
+          if (bestAct && (bestAct.mask & (1 << cid))) {
+            if (bestAct.kind === "combo") {
+              el.classList.add("hint-combo");
+              badge = `<span class="badge">KOMBO</span>`;
+            } else {
+              el.classList.add("hint-discard");
+              badge = `<span class="badge">AT</span>`;
+            }
+          }
+          el.innerHTML = `<span class="c-tag">${COLOR_NAMES[col]}</span><span class="num">${val}</span>${badge}`;
+          el.onclick = () => toggleSelectCard(cid);
+          el.oncontextmenu = (e) => { e.preventDefault(); discardCard(cid); };
+          handRow.appendChild(el);
+        });
+      }
+
+      const slotsEl = document.getElementById("comboSlots");
+      slotsEl.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        if (i < selectedCards.length) {
+          const cid = selectedCards[i];
+          const el = document.createElement("div");
+          el.className = `tile sm c${cardColor(cid)}`;
+          el.innerHTML = `<span class="c-tag">${COLOR_SHORT[cardColor(cid)]}</span><span class="num">${cardValue(cid)}</span><span></span>`;
+          el.onclick = () => toggleSelectCard(cid);
+          slotsEl.appendChild(el);
+        } else {
+          const empty = document.createElement("div");
+          empty.className = "slot-empty";
+          empty.textContent = `${i + 1}`;
+          slotsEl.appendChild(empty);
+        }
+      }
+
+      const ptsEl = document.getElementById("comboPtsPreview");
+      const btn = document.getElementById("btnPlayCombo");
+      if (selectedCards.length === 3) {
+        const pts = scoreComboCards(selectedCards[0], selectedCards[1], selectedCards[2]);
+        if (pts > 0) {
+          ptsEl.textContent = `+${pts} Puan`;
+          ptsEl.style.color = "#fbbf24";
+          btn.disabled = false;
+        } else {
+          ptsEl.textContent = "Geçersiz 3'lü";
+          ptsEl.style.color = "#f43f5e";
+          btn.disabled = true;
+        }
+      } else {
+        ptsEl.textContent = "—";
+        ptsEl.style.color = "var(--muted)";
+        btn.disabled = true;
+      }
+    }
+
+    function renderDeckGrid() {
+      const st = curState();
+      const grid = document.getElementById("deckGrid");
+      grid.innerHTML = "";
+      for (let c = 0; c < 3; c++) {
+        const lbl = document.createElement("div");
+        lbl.className = "deck-lbl";
+        lbl.textContent = COLOR_NAMES[c];
+        grid.appendChild(lbl);
+
+        for (let v = 0; v < 8; v++) {
+          const cid = c * 8 + v;
+          const bit = 1 << cid;
+          const cell = document.createElement("div");
+          let cls = `d-cell c${c} `;
+          if (st.handMask & bit) cls += "in-hand";
+          else if (st.unseenMask & bit) cls += "in-deck";
+          else cls += "used";
+          if (appMode === "solver") cls += " clickable";
+          cell.className = cls;
+          cell.textContent = v + 1;
+          if (appMode === "solver") {
+            cell.onclick = () => clickDeckCardInSolver(cid);
+            cell.oncontextmenu = (e) => { e.preventDefault(); rightClickDeckCardInSolver(cid); };
+          }
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    document.getElementById("objectiveSelect").onchange = render;
+    document.getElementById("customTargetInput").onchange = render;
+    document.getElementById("chkDeepMode").onchange = render;
+
+    newPlayGame();
+    initEngine();
+  </script>
+  <script src="../../shared/events.js"></script>
+  <script src="../../shared/solver-theme.js"></script>
+</body>
+</html>

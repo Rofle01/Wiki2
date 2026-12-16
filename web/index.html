@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="yakut">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wiki2 — 倚天2 | Metin2 Etkinlik Karar Motorları</title>
+  <meta name="description" content="Balık Yapbozu, İmparatorluk Okeyi, Kralı Yakala, Kâhin Yarışması, Yutnori ve Canavar Üçlüsü için %100 tarayıcıda çalışan Exact DP, Bayes ve ONNX karar motorları." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Wiki2 — Metin2 Etkinlik Karar Motorları" />
+  <meta property="og:description" content="6 Metin2 mini oyunu için sıfır-sunuculu, tarayıcıda çalışan Exact DP, Bayes, Expectimax ve ONNX yapay zekâ çözücüleri." />
+  <link rel="icon" type="image/svg+xml" href="shared/favicon.svg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Wiki2 — Metin2 Etkinlik Karar Motorları",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Web Browser",
+    "inLanguage": "tr",
+    "description": "100% client-side Exact Dynamic Programming, Bayesian Belief Tracking, Expectimax, and ONNX decision engines for 6 Metin2 mini-game events (Balık Yapbozu, İmparatorluk Okeyi, Kralı Yakala, Kâhin Yarışması, Yutnori, Canavar Üçlüsü).",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="shared/hub.css?v=7" />
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress"></div>
+  <div class="theme-sweep" id="theme-sweep"></div>
+  <!-- Preloader Gate -->
+  <div class="preloader" id="preloader">
+    <div class="seal-ring">
+      <div class="seal-core"></div>
+    </div>
+    <div class="preloader-text">EJDERHA MÜHRÜ AÇILIYOR</div>
+  </div>
+
+  <!-- Ambient FX Layers -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div class="bg-artwork" id="bg-artwork"></div>
+    <div class="bg-vignette"></div>
+  </div>
+  <canvas id="bg-canvas"></canvas>
+  <div class="noise-overlay"></div>
+  <div class="cursor-dot" id="cursor-dot"></div>
+  <div class="cursor-ring" id="cursor-ring"></div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="navbar">
+    <a href="#" class="brand" aria-label="倚天2">
+      <div class="brand-emblem" title="倚天2 // Metin2">倚天</div>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#" class="nav-link active">Etkinlikler</a>
+      <a href="#models" class="nav-link">Modellerimiz</a>
+    </nav>
+
+    <div class="nav-controls">
+      <div class="theme-pills">
+        <button class="theme-dot active" data-set-theme="yakut" data-tooltip="Ejderha Yakutu" aria-label="Ejderha Yakutu">
+          <img src="shared/assets/wiki/simya-yakut.png" alt="Ejderha Yakutu" />
+        </button>
+        <button class="theme-dot" data-set-theme="grena" data-tooltip="Ejderha Grenası" aria-label="Ejderha Grenası">
+          <img src="shared/assets/wiki/simya-grena.png" alt="Ejderha Grenası" />
+        </button>
+        <button class="theme-dot" data-set-theme="yesim" data-tooltip="Ejderha Yeşimi" aria-label="Ejderha Yeşimi">
+          <img src="shared/assets/wiki/simya-yesim.png" alt="Ejderha Yeşimi" />
+        </button>
+        <button class="theme-dot" data-set-theme="safir" data-tooltip="Ejderha Safiri" aria-label="Ejderha Safiri">
+          <img src="shared/assets/wiki/simya-safir.png" alt="Ejderha Safiri" />
+        </button>
+        <button class="theme-dot" data-set-theme="ametist" data-tooltip="Ejderha Ametisti" aria-label="Ejderha Ametisti">
+          <img src="shared/assets/wiki/simya-ametist.png" alt="Ejderha Ametisti" />
+        </button>
+        <button class="theme-dot" data-set-theme="elmas" data-tooltip="Ejderha Elması" aria-label="Ejderha Elması">
+          <img src="shared/assets/wiki/simya-elmas.png" alt="Ejderha Elması" />
+        </button>
+        <button class="theme-dot" id="oniks-dot" data-set-theme="oniks" data-tooltip="Ejderha Oniksi" aria-label="Ejderha Oniksi">
+          <img src="shared/assets/wiki/simya-oniks.png" alt="Ejderha Oniksi" />
+        </button>
+      </div>
+      <button class="icon-btn" id="sound-toggle" data-tooltip="Ses (M)">
+        <span id="sound-icon">
+          <svg class="ui-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </span>
+        <span id="sound-label">SES AÇIK</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO + UNIFIED 3D ETKİNLİK VİTRİNİ -->
+    <section class="hero">
+      <div class="hero-content">
+        <h1 class="hero-title">
+          Şansa Yer Yok.<br />
+          <span class="gradient-text">Sadece Kusursuz Zafer.</span>
+        </h1>
+
+        <p class="hero-desc">
+          <span class="hero-desc-hook">Nasıl oynarım? İşte böyle.</span> Metin2 etkinliklerinde en kârlı hamleyi anlık hesaplayan karar motoru.
+        </p>
+
+        <div class="hero-actions">
+          <a href="events/balik/" class="btn-primary launch-solver" id="hero-play-link">
+            <span>HEMEN OYNA →</span>
+          </a>
+          <a href="#models" class="btn-secondary">
+            <span>TÜM MODELLER</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Unified 3D Etkinlikler Showcase -->
+      <div class="hero-visual">
+        <div class="relic-stage" id="relic-stage">
+          <div class="relic-card">
+            <div class="relic-glare" id="relic-glare"></div>
+
+            <div class="relic-top">
+              <span class="relic-tag">ETKİNLİKLER</span>
+              <a href="events/balik/" class="relic-play-link" id="relic-play-link">OYNA →</a>
+            </div>
+
+            <div class="relic-center">
+              <div class="orbit-ring orbit-1"></div>
+              <div class="orbit-ring orbit-2"></div>
+              <div class="relic-emblem-3d" id="relic-emblem">
+                <img src="shared/assets/wiki/yabbie.png" alt="Yabbie Yengeci" />
+              </div>
+            </div>
+
+            <div class="relic-bottom">
+              <h2 class="relic-name" id="relic-name">Balık Yapbozu</h2>
+              <p class="relic-sub" id="relic-sub">Her parça bir hamle, her hamle altın kader.</p>
+              <div class="relic-switcher" id="relic-switcher"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- REAL MODELS & LAUNCHER -->
+    <section id="models" class="reveal">
+      <div class="section-head">
+        <div class="section-kicker">MODELLERİMİZ</div>
+        <h2 class="section-title">Gerçek Çözücüye Geç</h2>
+      </div>
+
+      <div class="models-grid" id="models-grid"></div>
+
+      <div
+        class="next-solver-stage"
+        id="next-solver-stage"
+        data-mode="wiki"
+        role="button"
+        tabindex="0"
+        aria-label="Wiki2 — Metin2"
+      >
+        <div class="ns-ambient-aura" aria-hidden="true"></div>
+        <div class="ns-top-hairline" aria-hidden="true"></div>
+        <div class="ns-pointer-spotlight" aria-hidden="true"></div>
+
+        <div class="ns-content">
+          <div class="next-solver-word" id="next-solver-word">
+            <!-- Left Pivot: Physical 180deg Rotational Cross-Morph (W <-> M, native font weight) -->
+            <span class="ns-pivot-shift" aria-hidden="true">
+              <span class="ns-pivot-stage" id="ns-pivot-stage">
+                <span class="ns-pivot-glyph ns-glyph-w" id="ns-glyph-w">W</span>
+                <span class="ns-pivot-glyph ns-glyph-m" id="ns-glyph-m">M</span>
+              </span>
+            </span>
+
+            <!-- Middle Body: Organic Staggered Letter-Arc (iki <-> etin, 100% GPU) -->
+            <span class="ns-body-slot" id="ns-body-slot" aria-hidden="true">
+              <span class="ns-body-word ns-body-wiki" id="ns-body-wiki">
+                <span class="ns-ch" style="--i:0">i</span><span class="ns-ch" style="--i:1">k</span><span class="ns-ch" style="--i:2">i</span>
+              </span>
+              <span class="ns-body-word ns-body-metin" id="ns-body-metin">
+                <span class="ns-ch" style="--i:0">e</span><span class="ns-ch" style="--i:1">t</span><span class="ns-ch" style="--i:2">i</span><span class="ns-ch" style="--i:3">n</span>
+              </span>
+            </span>
+
+            <!-- Right Anchor: Crisp Immutable "2" in Active Alchemy Color -->
+            <span class="ns-anchor-shift" aria-hidden="true">
+              <span class="ns-num-two">2</span>
+            </span>
+          </div>
+
+          <div class="next-solver-status" role="status" aria-live="polite">
+            <span class="ns-beacon-dot" aria-hidden="true"></span>
+            <span class="next-solver-text" id="next-solver-text">Sonraki çözüm yükleniyor...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="footer-row">
+        <span class="footer-brand">Wiki2</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a class="footer-link" href="https://github.com/Rofle01" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a class="footer-link" href="https://discord.com/users/287279012240424963" target="_blank" rel="noopener noreferrer">Discord</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Metin Taşı Easter Egg -->
+  <div class="metin-widget" id="metin-widget">
+    <div class="metin-hp" id="metin-hp"><div class="metin-hp-fill" id="metin-hp-fill"></div></div>
+    <button class="metin-orb" id="metin-orb" data-tooltip="Metin Taşı" aria-label="Metin Taşı">
+      <img src="shared/assets/wiki/metin-stone.png" alt="Metin Taşı" />
+    </button>
+  </div>
+
+  <!-- Floating Quick-Command Dock -->
+  <div class="quick-dock" title="Klavye Kısayolları">
+    <span><span class="kbd">←</span><span class="kbd">→</span> Etkinlik</span>
+    <span><span class="kbd">T</span> Tema</span>
+    <span><span class="kbd">M</span> Ses</span>
+  </div>
+
+  <script src="shared/events.js?v=3"></script>
+  <script src="shared/hub.js?v=7"></script>
+</body>
+</html>

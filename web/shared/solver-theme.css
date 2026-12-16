@@ -1,0 +1,1288 @@
+/* ==========================================================================
+   YABBY // 倚天2 — Unified AAA Simya Theme for Balık, Okey & Kralı Yakala
+   ========================================================================== */
+
+:root,
+[data-theme="yakut"] {
+  --bg-void: #070406;
+  --bg-deep: #070406;
+  --bg-warm: #11070b;
+  --card: rgba(18, 9, 13, 0.84);
+  --card-tint: rgba(255, 68, 92, 0.085);
+  --card-inner-glow: rgba(255, 68, 92, 0.045);
+  --surface: rgba(28, 13, 19, 0.92);
+  --border: rgba(255, 68, 92, 0.24);
+  --border-glow: rgba(255, 68, 92, 0.48);
+  --text: #f4f1ea;
+  --muted: #a89ea6;
+  --amber: #ff445c;
+  --copper: #f5c451;
+  --jade: #ff758f;
+  --accent-primary: #ff445c;
+  --accent-secondary: #f5c451;
+  --accent-glow: rgba(255, 68, 92, 0.34);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme="grena"] {
+  --bg-void: #0a0603;
+  --bg-deep: #0a0603;
+  --bg-warm: #140c06;
+  --card: rgba(20, 12, 7, 0.84);
+  --card-tint: rgba(251, 146, 60, 0.085);
+  --card-inner-glow: rgba(251, 146, 60, 0.045);
+  --surface: rgba(34, 20, 10, 0.92);
+  --border: rgba(251, 146, 60, 0.26);
+  --border-glow: rgba(251, 146, 60, 0.48);
+  --amber: #fb923c;
+  --copper: #facc15;
+  --jade: #fdba74;
+  --accent-primary: #fb923c;
+  --accent-secondary: #facc15;
+  --accent-glow: rgba(251, 146, 60, 0.34);
+}
+
+[data-theme="yesim"] {
+  --bg-void: #030a08;
+  --bg-deep: #030a08;
+  --bg-warm: #061410;
+  --card: rgba(7, 19, 15, 0.84);
+  --card-tint: rgba(46, 229, 157, 0.08);
+  --card-inner-glow: rgba(46, 229, 157, 0.04);
+  --surface: rgba(11, 30, 24, 0.92);
+  --border: rgba(46, 229, 157, 0.24);
+  --border-glow: rgba(46, 229, 157, 0.46);
+  --amber: #2ee59d;
+  --copper: #00f2fe;
+  --jade: #6ee7b7;
+  --accent-primary: #2ee59d;
+  --accent-secondary: #00f2fe;
+  --accent-glow: rgba(46, 229, 157, 0.32);
+}
+
+[data-theme="safir"] {
+  --bg-void: #03060d;
+  --bg-deep: #03060d;
+  --bg-warm: #060e1c;
+  --card: rgba(8, 15, 30, 0.84);
+  --card-tint: rgba(59, 130, 246, 0.09);
+  --card-inner-glow: rgba(59, 130, 246, 0.045);
+  --surface: rgba(12, 24, 48, 0.92);
+  --border: rgba(59, 130, 246, 0.26);
+  --border-glow: rgba(59, 130, 246, 0.48);
+  --amber: #3b82f6;
+  --copper: #38bdf8;
+  --jade: #93c5fd;
+  --accent-primary: #3b82f6;
+  --accent-secondary: #38bdf8;
+  --accent-glow: rgba(59, 130, 246, 0.34);
+}
+
+[data-theme="ametist"] {
+  --bg-void: #07040c;
+  --bg-deep: #07040c;
+  --bg-warm: #10081c;
+  --card: rgba(16, 10, 27, 0.84);
+  --card-tint: rgba(192, 132, 252, 0.085);
+  --card-inner-glow: rgba(192, 132, 252, 0.045);
+  --surface: rgba(26, 16, 44, 0.92);
+  --border: rgba(192, 132, 252, 0.26);
+  --border-glow: rgba(192, 132, 252, 0.46);
+  --amber: #c084fc;
+  --copper: #f472b6;
+  --jade: #e9d5ff;
+  --accent-primary: #c084fc;
+  --accent-secondary: #f472b6;
+  --accent-glow: rgba(192, 132, 252, 0.32);
+}
+
+[data-theme="elmas"] {
+  --bg-void: #06080b;
+  --bg-deep: #06080b;
+  --bg-warm: #0d1117;
+  --card: rgba(13, 18, 26, 0.86);
+  --card-tint: rgba(226, 232, 240, 0.075);
+  --card-inner-glow: rgba(125, 211, 252, 0.04);
+  --surface: rgba(21, 28, 40, 0.92);
+  --border: rgba(226, 232, 240, 0.24);
+  --border-glow: rgba(226, 232, 240, 0.44);
+  --amber: #e2e8f0;
+  --copper: #7dd3fc;
+  --jade: #ffffff;
+  --accent-primary: #e2e8f0;
+  --accent-secondary: #7dd3fc;
+  --accent-glow: rgba(226, 232, 240, 0.28);
+}
+
+[data-theme="oniks"] {
+  --bg-void: #040406;
+  --bg-deep: #040406;
+  --bg-warm: #0a0a0f;
+  --card: rgba(11, 12, 17, 0.88);
+  --card-tint: rgba(245, 196, 81, 0.06);
+  --card-inner-glow: rgba(245, 196, 81, 0.03);
+  --surface: rgba(20, 21, 28, 0.94);
+  --border: rgba(245, 196, 81, 0.24);
+  --border-glow: rgba(245, 196, 81, 0.42);
+  --amber: #f5c451;
+  --copper: #9ca3af;
+  --jade: #fde68a;
+  --accent-primary: #f5c451;
+  --accent-secondary: #9ca3af;
+  --accent-glow: rgba(245, 196, 81, 0.3);
+}
+
+/* ==========================================================================
+   Global Base, Scrollbars & Sanctuary Backdrop
+   ========================================================================== */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-primary) var(--bg-void);
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(5, 5, 8, 0.6); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+
+body {
+  background: var(--bg-void) !important;
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+  padding: 12px 16px 20px !important;
+}
+
+.app {
+  max-width: 1060px !important;
+}
+
+#ambientCanvas {
+  z-index: 1 !important;
+  pointer-events: none;
+}
+
+.nexus-bg-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-void);
+}
+
+.nexus-bg-artwork {
+  position: absolute;
+  inset: -4%;
+  background: var(--nexus-bg-url) center center / cover no-repeat;
+  opacity: 0.56;
+  transform: translate3d(0, 0, 0) scale(1.04);
+  transition: filter 0.7s ease;
+  will-change: transform;
+}
+
+[data-theme="grena"] .nexus-bg-artwork { filter: hue-rotate(18deg) saturate(1.25) brightness(0.95); }
+[data-theme="yesim"] .nexus-bg-artwork { filter: hue-rotate(140deg) saturate(1.15) brightness(0.95); }
+[data-theme="safir"] .nexus-bg-artwork { filter: hue-rotate(195deg) saturate(1.2) brightness(0.95); }
+[data-theme="ametist"] .nexus-bg-artwork { filter: hue-rotate(250deg) saturate(1.15) brightness(0.92); }
+[data-theme="elmas"] .nexus-bg-artwork { filter: saturate(0.15) hue-rotate(185deg) brightness(0.92) contrast(1.12); }
+[data-theme="oniks"] .nexus-bg-artwork { filter: saturate(0.12) brightness(0.68) contrast(1.22); }
+
+.nexus-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 70% at 62% 38%, rgba(5, 5, 8, 0.22) 0%, rgba(5, 5, 8, 0.84) 82%),
+    linear-gradient(180deg, rgba(5, 5, 8, 0.42) 0%, rgba(5, 5, 8, 0.25) 50%, rgba(5, 5, 8, 0.92) 100%);
+}
+
+.nexus-bg-aurora {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+.nexus-bg-aurora-1 {
+  top: -18%;
+  left: -14%;
+  width: 72vmax;
+  height: 72vmax;
+  background: radial-gradient(circle at center, var(--accent-primary) 0%, transparent 66%);
+  opacity: 0.13;
+  animation: nexusAuroraDrift1 21s ease-in-out infinite alternate;
+}
+
+.nexus-bg-aurora-2 {
+  right: -14%;
+  bottom: -18%;
+  width: 66vmax;
+  height: 66vmax;
+  background: radial-gradient(circle at center, var(--accent-secondary) 0%, transparent 66%);
+  opacity: 0.10;
+  animation: nexusAuroraDrift2 24s ease-in-out infinite alternate;
+}
+
+@keyframes nexusAuroraDrift1 {
+  0% { transform: translate3d(-3%, -3%, 0) scale(0.96); opacity: 0.11; }
+  100% { transform: translate3d(4%, 4%, 0) scale(1.04); opacity: 0.14; }
+}
+
+@keyframes nexusAuroraDrift2 {
+  0% { transform: translate3d(3%, 3%, 0) scale(1.03); opacity: 0.085; }
+  100% { transform: translate3d(-4%, -4%, 0) scale(0.95); opacity: 0.115; }
+}
+
+/* ==========================================================================
+   Redesigned Command Topbar (Game Icons + Mode Tabs + Simya Stones)
+   ========================================================================== */
+.topbar {
+  background: rgba(10, 11, 18, 0.76);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 5px 10px;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+
+.topbar .logo,
+.topbar .status-pill {
+  display: none !important;
+}
+
+.logo-group {
+  display: flex;
+  align-items: center;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 8px !important;
+}
+
+.hub-switch,
+.tabs {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  background: rgba(5, 6, 12, 0.76) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 999px !important;
+  padding: 3px !important;
+  gap: 3px !important;
+}
+
+.hub-pill,
+.tab {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px !important;
+  padding: 0 13px !important;
+  font-size: 0.77rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  transition: all 0.22s var(--ease-out-expo) !important;
+}
+
+.hub-pill:hover:not(.active),
+.tab:hover:not(.active) {
+  color: var(--text) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.hub-pill.active,
+.tab.active {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)) !important;
+  color: #050508 !important;
+  box-shadow: 0 0 16px var(--accent-glow) !important;
+}
+
+.nexus-tab-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.nexus-hub-back {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 13px 0 6px;
+  border-radius: 999px;
+  font-size: 0.77rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.nexus-hub-back:hover {
+  border-color: var(--accent-primary);
+  background: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+
+.nexus-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: #050508;
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+/* Sleek compact volume pill across all solvers */
+.vol-pill {
+  height: 36px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  border-radius: 999px !important;
+  background: rgba(5, 6, 12, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  padding: 0 10px !important;
+  flex-shrink: 0;
+}
+
+.vol-btn {
+  background: transparent !important;
+  border: none !important;
+  color: var(--accent-primary) !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.vol-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.vol-pill.muted .vol-btn {
+  color: var(--muted) !important;
+}
+
+.vol-slider {
+  width: 52px !important;
+  accent-color: var(--accent-primary) !important;
+  cursor: pointer;
+}
+
+.vol-num { display: none !important; }
+
+.nexus-theme-pills {
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.nexus-theme-pills:hover,
+.nexus-theme-pills.pinned {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 16px var(--accent-glow);
+}
+
+.nexus-theme-dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: #07080d;
+  padding: 2px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.2s var(--ease-out-expo), border-color 0.2s, box-shadow 0.2s, width 0.28s var(--ease-out-expo), opacity 0.22s ease, padding 0.28s, margin 0.28s, border-width 0.28s;
+}
+
+.nexus-theme-pills:not(:hover):not(.pinned) .nexus-theme-dot:not(.active) {
+  width: 0;
+  padding: 0;
+  border-width: 0;
+  margin-left: -4px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nexus-theme-dot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.nexus-theme-dot:hover { transform: scale(1.15); border-color: rgba(255, 255, 255, 0.5); }
+.nexus-theme-dot.active { border-color: var(--accent-primary); box-shadow: 0 0 12px var(--accent-glow); transform: scale(1.1); }
+
+.nexus-theme-dot[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: rgba(10, 12, 20, 0.95);
+  border: 1px solid var(--border-glow);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 300;
+}
+
+.nexus-theme-dot[data-tooltip]:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 980px) {
+  .topbar { flex-wrap: wrap !important; border-radius: 18px; }
+}
+
+/* ==========================================================================
+   Shared Cards, KPIs, Selects & Toggles
+   ========================================================================== */
+.layout { gap: 14px !important; }
+
+.card, .modal, .picker-box, .daily-strip, .solver-bar {
+  background: linear-gradient(165deg, var(--card-tint, rgba(255, 68, 92, 0.08)) 0%, var(--card) 52%, rgba(5, 5, 8, 0.92) 100%) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    inset 0 1px 0 var(--border-glow, rgba(255, 255, 255, 0.14)),
+    inset 0 0 28px var(--card-inner-glow, rgba(255, 255, 255, 0.03)),
+    0 20px 46px rgba(0, 0, 0, 0.56);
+  transition: background 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.card { padding: 12px 14px !important; }
+.board-head { margin-bottom: 8px !important; }
+.kpi { padding: 5px 9px !important; }
+.rec-card { padding: 10px 12px !important; }
+.moves-list { max-height: 248px !important; overflow-y: auto !important; padding-right: 4px; }
+.hand-strip { margin-top: 6px !important; }
+.section-lbl { margin: 6px 0 4px !important; font-size: 0.7rem !important; }
+.h-card { height: 34px !important; font-size: 0.85rem !important; }
+
+/* Hide "12 Kartlık Sabit El Sırası" header row above .hand-strip */
+.section-lbl:has(+ .hand-strip) {
+  display: none !important;
+}
+
+/* Kralı Yakala Çözücü Kısayol Kartı (Moved to body so backdrop-filter never traps it) */
+.nexus-solver-guide {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 220px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(10, 12, 20, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-glow);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  font-size: 0.74rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.nexus-solver-guide.visible {
+  display: flex;
+}
+
+.nexus-solver-guide-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--accent-primary);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.nexus-guide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.nexus-guide-row kbd {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Hide original cramped #solverBar inside Kralı Yakala's .card */
+.card:has(.ctk-board) #solverBar {
+  display: none !important;
+}
+
+@media (max-width: 1420px) {
+  .nexus-solver-guide { display: none !important; }
+}
+
+.solver-bar {
+  border-radius: 14px !important;
+  background: rgba(8, 10, 18, 0.68) !important;
+}
+
+/* Hide developer accordions, debug timers & 5-Üçlü KPI */
+details,
+.info-box,
+#calcMs,
+#calcTime,
+.moves-head span:last-child,
+.kpi:has(#statTriples) {
+  display: none !important;
+}
+
+/* Prevent "284 p" wrapping */
+.m-item, .move-item { gap: 10px !important; }
+.m-val, .m-right { white-space: nowrap !important; flex-shrink: 0 !important; }
+
+/* Unify side-panel stat colors with active Simya theme */
+.stat-row span:last-child,
+.stat-row strong {
+  color: var(--accent-primary) !important;
+}
+
+/* Theme-matched Deluxe button in Balık */
+.btn-deluxe {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--border-glow) !important;
+  color: var(--accent-primary) !important;
+}
+
+.btn-deluxe.active,
+.btn-deluxe:hover {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)) !important;
+  color: #050508 !important;
+}
+
+/* Soulful UX: Live Chest Sprite & Event-Driven Light-Beam Sweeps (Bingo / Combo) */
+.nexus-live-chest {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  margin-right: 6px;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+.ctk-board,
+.combo-tray {
+  position: relative;
+  overflow: hidden;
+}
+
+.nexus-beam-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(
+    125deg,
+    transparent 15%,
+    var(--beam-color, var(--accent-glow)) 48%,
+    rgba(255, 255, 255, 0.55) 50%,
+    var(--beam-color, var(--accent-glow)) 52%,
+    transparent 85%
+  );
+  transform: translate(-120%, -120%);
+  animation: nexusBeamSweep 0.72s var(--ease-out-expo) forwards;
+}
+
+@keyframes nexusBeamSweep {
+  0% { opacity: 0.95; transform: translate(-110%, -110%); }
+  100% { opacity: 0; transform: translate(110%, 110%); }
+}
+
+/* Theme-Reactive, Buttery-Smooth Synchronized Animations (Bingo + Okey Combo) */
+.ctk-board .cell.bingo-cell,
+.combo-slots .tile,
+.hand-row .tile.hint-combo {
+  border-color: var(--accent-primary) !important;
+  animation: nexusSmoothGlow 2.6s ease-in-out infinite !important;
+  animation-delay: var(--sync-phase, 0ms) !important;
+  will-change: box-shadow;
+}
+
+/* Unified Surge when a new Bingo or Combo lands */
+.ctk-board .cell.bingo-cell.nexus-sync-surge,
+.combo-slots .tile.nexus-sync-surge {
+  animation: nexusComboSurge 0.65s var(--ease-out-expo) !important;
+}
+
+@keyframes nexusSmoothGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px var(--accent-glow), inset 0 0 6px var(--accent-glow);
+  }
+  50% {
+    box-shadow: 0 0 22px var(--accent-glow), inset 0 0 14px var(--accent-glow);
+  }
+}
+
+@keyframes nexusComboSurge {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.04); filter: brightness(1.3); box-shadow: 0 0 28px var(--accent-glow); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* Theme-Reactive Full-Board Radiant Celebration When Game Ends (#doneBanner.show) */
+.card.nexus-game-won {
+  position: relative;
+  border-color: var(--accent-primary) !important;
+  animation: gameWonBoardGlow 2.8s ease-in-out infinite !important;
+}
+
+@keyframes gameWonBoardGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 0 32px var(--accent-glow),
+      0 0 42px var(--accent-glow),
+      0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 0 56px var(--accent-glow),
+      0 0 74px var(--accent-glow),
+      0 20px 55px rgba(0, 0, 0, 0.65);
+  }
+}
+
+.combo-tray.nexus-combo-glow {
+  animation: nexusComboPulse 0.65s var(--ease-out-expo);
+}
+
+@keyframes nexusComboPulse {
+  0% { box-shadow: inset 0 0 24px var(--beam-color, var(--accent-glow)), 0 0 32px var(--beam-color, var(--accent-glow)); border-color: var(--beam-color, var(--accent-primary)) !important; }
+  100% { box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55); }
+}
+
+.card.nexus-gold-aura {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 38px rgba(245, 196, 81, 0.22), 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+  border-color: rgba(245, 196, 81, 0.45) !important;
+}
+
+.rec-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(8, 10, 16, 0.88)) !important;
+  border: 1px solid var(--border-glow) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 28px var(--accent-glow) !important;
+}
+
+.rec-label {
+  font-family: 'JetBrains Mono', monospace !important;
+  letter-spacing: 0.14em !important;
+  color: var(--accent-primary) !important;
+}
+
+.rec-main, .kpi-val, .m-val { color: var(--accent-primary) !important; }
+
+.kpi {
+  background: rgba(8, 10, 18, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+}
+
+.kpi-val {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  font-size: 1.15rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(8, 10, 18, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 10px !important;
+  color: var(--text) !important;
+  padding-right: 30px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a89ea6' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+}
+
+select:focus { outline: none; border-color: var(--accent-primary) !important; }
+
+.toggle-row input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.toggle-row input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f4f1ea;
+  transition: transform 0.2s var(--ease-out-expo), background 0.2s;
+}
+
+.toggle-row input[type="checkbox"]:checked {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+}
+
+.toggle-row input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+  background: #050508;
+}
+
+.btn-apply, .btn-amber, .h-card.current {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)) !important;
+  color: #050508 !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 20px var(--accent-glow) !important;
+}
+
+.btn:hover:not(:disabled),
+.btn-apply:hover:not(:disabled),
+.btn-amber:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px var(--accent-glow) !important;
+}
+
+.meter { background: rgba(255, 255, 255, 0.07) !important; }
+.meter-fill {
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary)) !important;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.m-item, .move-item, .h-item {
+  background: rgba(8, 10, 18, 0.55) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  transition: transform 0.18s var(--ease-out-expo), border-color 0.18s !important;
+}
+
+.m-item:hover, .move-item:hover, .h-item:hover,
+.m-item.best, .move-item:first-child {
+  border-color: var(--border-glow) !important;
+}
+
+/* ==========================================================================
+   Game-Specific Polish: Balık, Okey & Kralı Yakala
+   ========================================================================== */
+/* Compact Push-Toggle Sound Button for Okey & Kralı Yakala */
+.nexus-sound-btn {
+  height: 36px;
+  width: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(5, 6, 12, 0.78);
+  color: var(--accent-primary);
+  box-shadow: 0 0 10px var(--accent-glow);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s, box-shadow 0.2s, color 0.2s, background 0.2s;
+  flex-shrink: 0;
+}
+
+.nexus-sound-btn:hover {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 14px var(--accent-glow);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nexus-sound-btn:active {
+  transform: scale(0.86);
+}
+
+.nexus-sound-btn.muted {
+  color: var(--muted);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  background: rgba(5, 6, 12, 0.6);
+}
+.nexus-sound-btn svg { width: 15px; height: 15px; }
+
+/* Custom Frosted-Glass Select Dropdown (Replaces Ugly OS <select> Popup) */
+.nexus-select-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.nexus-select-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.nexus-select-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: rgba(8, 10, 18, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.nexus-select-trigger:hover,
+.nexus-select-wrap.open .nexus-select-trigger {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 14px var(--accent-glow);
+}
+
+.nexus-select-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 0.2s var(--ease-out-expo);
+}
+
+.nexus-select-wrap.open .nexus-select-chevron {
+  transform: rotate(180deg);
+  color: var(--accent-primary);
+}
+
+.nexus-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 400;
+  background: rgba(11, 13, 22, 0.96);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-glow);
+  border-radius: 12px;
+  padding: 5px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.78), 0 0 24px var(--accent-glow);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nexus-select-wrap.open .nexus-select-menu {
+  display: flex;
+  animation: nexusMenuIn 0.18s var(--ease-out-expo);
+}
+
+@keyframes nexusMenuIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.nexus-select-opt {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nexus-select-opt:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.nexus-select-opt.active {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: #050508;
+  font-weight: 700;
+}
+
+.board, .ctk-board, .hand-tray, .combo-tray, .deck-wrap {
+  background: rgba(5, 6, 12, 0.74) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+
+/* --- 1. Balık Play Area (6x4 Board + Pieces) --- */
+.board {
+  grid-template-columns: repeat(6, 62px) !important;
+  grid-template-rows: repeat(4, 62px) !important;
+  gap: 7px !important;
+  padding: 12px !important;
+}
+
+@media (max-width: 600px) {
+  .board {
+    grid-template-columns: repeat(6, 46px) !important;
+    grid-template-rows: repeat(4, 46px) !important;
+    gap: 5px !important;
+  }
+}
+
+.board .cell:not(.filled):not(.hover-ok):not(.hover-bad) {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.04), rgba(10, 12, 20, 0.9)) !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.board .cell {
+  border-radius: 11px !important;
+  transition: transform 0.16s var(--ease-out-expo), box-shadow 0.16s ease, border-color 0.16s ease !important;
+}
+
+.board .cell:hover:not(.filled) {
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.board .cell.filled {
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.28), inset 0 -3px 6px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+.board .cell.hint {
+  border: 1.5px solid var(--accent-primary) !important;
+  box-shadow: 0 0 18px var(--accent-glow), inset 0 0 12px var(--accent-glow) !important;
+}
+
+.board .cell.hover-ok {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 14px var(--accent-glow) !important;
+}
+
+.shape-tile {
+  background: rgba(14, 16, 26, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 12px !important;
+  transition: transform 0.18s var(--ease-out-expo), border-color 0.18s, box-shadow 0.18s !important;
+}
+
+.shape-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+
+.shape-tile.active {
+  border-color: var(--accent-primary) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 0 16px var(--accent-glow) !important;
+}
+
+/* --- 2. Okey Play Area (Lacquered Jewel Tiles + Deck Grid) --- */
+.combo-tray {
+  padding: 12px !important;
+  margin-bottom: 12px !important;
+}
+
+.tile {
+  border-radius: 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.35),
+    0 10px 22px rgba(0, 0, 0, 0.52) !important;
+  transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s !important;
+}
+
+.tile.c0 { background: linear-gradient(155deg, #f43f5e, #9f1239) !important; }
+.tile.c1 { background: linear-gradient(155deg, #3b82f6, #1e3a8a) !important; }
+.tile.c2 { background: linear-gradient(155deg, #fbbf24, #b45309) !important; }
+
+.tile:hover {
+  transform: translateY(-5px) scale(1.03);
+}
+
+.tile.hint-discard,
+.tile.hint-combo {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 0 24px var(--accent-glow),
+    0 0 0 2px var(--accent-primary) !important;
+}
+
+.d-cell {
+  border-radius: 9px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease !important;
+}
+
+.d-cell.clickable:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary) !important;
+}
+
+.d-cell.in-hand {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 12px var(--accent-glow) !important;
+}
+
+/* --- 3. Kralı Yakala Play Area (5x5 Tactical Cards + Hand Strip) --- */
+.ctk-board {
+  gap: 6px !important;
+  padding: 8px !important;
+}
+
+.ctk-board .cell {
+  position: relative;
+  min-height: 58px !important;
+  padding: 5px !important;
+  border-radius: 11px !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.045), rgba(10, 12, 20, 0.94)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s var(--ease-out-expo), border-color 0.2s, box-shadow 0.2s !important;
+}
+
+.ctk-board .cell.seen {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(15, 18, 28, 0.92)) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.ctk-board .cell.val-5 {
+  background: linear-gradient(155deg, rgba(255, 59, 92, 0.16), rgba(18, 8, 12, 0.94)) !important;
+  border-color: rgba(255, 59, 92, 0.38) !important;
+}
+
+.ctk-board .cell.val-6 {
+  background: linear-gradient(155deg, rgba(245, 196, 81, 0.18), rgba(20, 15, 10, 0.94)) !important;
+  border-color: rgba(245, 196, 81, 0.45) !important;
+}
+
+.ctk-board .cell:not(.seen):not(.rec-cell)::after {
+  content: "❖";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+
+.ctk-board .cell .cell-probs { opacity: 0; transition: opacity 0.16s ease; }
+.ctk-board .cell:hover .cell-probs,
+.ctk-board .cell.rec-cell .cell-probs { opacity: 1; }
+.ctk-board .cell .cell-skull { display: none !important; }
+
+.ctk-board .cell:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-primary) !important;
+}
+
+.ctk-board .cell.rec-cell {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 22px var(--accent-glow), inset 0 0 14px var(--accent-glow) !important;
+}
+
+.h-card {
+  border-radius: 9px !important;
+  background: rgba(14, 16, 26, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.badge-iso5 {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--accent-secondary) !important;
+  border: 1px solid var(--border-glow) !important;
+}
+
+.nexus-king-sprite {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  vertical-align: middle;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
+.h-card.used {
+  text-decoration: none !important;
+  opacity: 0.25 !important;
+}
+
+/* ==========================================================================
+   Sweep & Click Shockwave
+   ========================================================================== */
+.nexus-theme-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 20%, var(--accent-glow) 50%, transparent 80%);
+  transform: translateX(-110%);
+}
+
+.nexus-theme-sweep.active { animation: nexusSweep 0.6s var(--ease-out-expo) forwards; }
+
+@keyframes nexusSweep {
+  0% { opacity: 0.85; transform: translateX(-100%); }
+  50% { opacity: 0.95; }
+  100% { opacity: 0; transform: translateX(100%); }
+}
+
+.nexus-shockwave {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--accent-primary);
+  box-shadow: 0 0 12px var(--accent-glow);
+  pointer-events: none;
+  z-index: 9400;
+  transform: translate(-50%, -50%) scale(1);
+  animation: nexusShock 0.5s var(--ease-out-expo) forwards;
+}
+
+/* Epic Sparkling Win Modal for Balık */
+.modal-backdrop.show {
+  background: radial-gradient(circle at 50% 45%, rgba(245, 196, 81, 0.14), rgba(3, 4, 8, 0.88) 70%) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+.modal {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--border-glow) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 65px var(--accent-glow),
+    0 28px 80px rgba(0, 0, 0, 0.8) !important;
+  animation: winModalPop 0.48s var(--ease-out-expo) !important;
+}
+
+.modal::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(from 0deg, transparent 0deg, var(--accent-glow) 45deg, transparent 90deg, rgba(245, 196, 81, 0.14) 180deg, transparent 270deg);
+  animation: winHaloSpin 9s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.modal > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes winModalPop {
+  0% { opacity: 0; transform: scale(0.84) translateY(16px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes winHaloSpin {
+  to { transform: rotate(360deg); }
+}
+
+.modal-icon img.nexus-win-chest {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 18px var(--accent-glow));
+  animation: winChestFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes winChestFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.06); }
+}
+
+.nexus-sparkle-particle {
+  position: fixed;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9600;
+  animation: sparkleBurst 1.15s var(--ease-out-expo) forwards;
+}
+
+@keyframes sparkleBurst {
+  0% { opacity: 1; transform: translate(0, 0) scale(1.2); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.1); }
+}
+
+@keyframes nexusShock {
+  0% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(6); }
+}

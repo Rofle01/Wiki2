@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YABBY</title>
+  <link rel="icon" type="image/svg+xml" href="../../shared/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js" defer></script>
+  <link rel="stylesheet" href="../../shared/solver-theme.css" />
+  <style>
+    :root {
+      --bg-deep: #0e0b09;
+      --bg-warm: #19130f;
+      --card: rgba(26, 20, 16, 0.84);
+      --surface: rgba(38, 30, 24, 0.9);
+      --border: rgba(245, 158, 11, 0.18);
+      --text: #faf5ef;
+      --muted: #a89885;
+      --amber: #f59e0b;
+      --copper: #ea580c;
+      --jade: #10b981;
+      --red: #f43f5e;
+      --violet: #d946ef;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body {
+      background: var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 48px;
+      overflow-x: hidden;
+    }
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .app { width: 100%; max-width: 920px; position: relative; z-index: 2; }
+
+    /* Floating Cursor-Held Piece */
+    #cursorPiece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 50;
+      display: none;
+      transform: translate(-50%, -50%) scale(0.95);
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      opacity: 0.9;
+      transition: opacity 0.1s;
+    }
+    #cursorPiece .cp-grid { display: grid; gap: 4px; }
+    #cursorPiece .cp-cell {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.42);
+      box-shadow: inset 0 2px 5px rgba(255,255,255,0.35), inset 0 -3px 6px rgba(0,0,0,0.35);
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .logo-group { display: flex; align-items: center; gap: 14px; }
+    .logo { display: flex; align-items: center; gap: 10px; user-select: none; }
+    .hub-switch {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .hub-pill {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 7px;
+      transition: all 0.15s;
+    }
+    .hub-pill:hover { color: var(--text); }
+    .hub-pill.active {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+    }
+    .logo-text {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fff7ed 15%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      background: linear-gradient(135deg, var(--amber), var(--copper));
+      color: #140c06;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+    .tab.daily.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #031a12;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    /* Volume Control 0-100 */
+    .vol-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(20, 15, 12, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 10px;
+    }
+    .vol-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .vol-slider {
+      width: 68px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+    .vol-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      width: 24px;
+      text-align: right;
+    }
+
+    /* Daily Banner */
+    .daily-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.06));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      font-size: 0.84rem;
+    }
+    .daily-strip.show { display: flex; }
+    .daily-strip strong { color: #34d399; }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 296px;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 790px) { .layout { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Prominent Hand Tray (Above Board) */
+    .hand-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(135deg, rgba(46, 35, 26, 0.92), rgba(28, 21, 16, 0.92));
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      transition: opacity 0.15s;
+    }
+    .hand-tray.lifted .piece-box {
+      opacity: 0.35;
+      transform: scale(0.92);
+      border-style: dashed;
+    }
+    .hand-left { display: flex; align-items: center; gap: 14px; }
+    .piece-box {
+      width: 68px;
+      height: 54px;
+      background: rgba(14, 10, 8, 0.85);
+      border: 1.5px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.6);
+      transition: all 0.15s;
+    }
+    .piece-box.draw-pop { animation: tilePop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .p-grid { display: grid; gap: 2px; }
+    .p-dot { width: 13px; height: 13px; border-radius: 3px; box-shadow: inset 0 1px 2px rgba(255,255,255,0.4); }
+    .hand-meta .tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+    }
+    .hand-meta strong { font-size: 1rem; display: block; margin-top: 1px; }
+    .hand-meta span { font-size: 0.78rem; color: var(--muted); }
+
+    /* Solver Controls */
+    .solver-bar {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .solver-bar.show { display: flex; }
+    .solver-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px 8px;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+    .stepper button {
+      background: transparent; border: none; color: var(--text); font-size: 1rem;
+      width: 22px; height: 22px; border-radius: 6px; cursor: pointer; font-weight: 700;
+    }
+    .stepper button:hover { background: rgba(255,255,255,0.1); }
+    .stepper input {
+      width: 32px; text-align: center; background: transparent; border: none;
+      color: var(--text); font-weight: 700; outline: none;
+    }
+    .shape-picker { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    @media (max-width: 520px) { .shape-picker { grid-template-columns: repeat(4, 1fr); } }
+    .shape-tile {
+      background: var(--surface);
+      border: 2px solid transparent;
+      border-radius: 11px;
+      padding: 8px 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .shape-tile:hover { border-color: rgba(245,158,11,0.45); transform: translateY(-2px); }
+    .shape-tile.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); }
+    .mini-grid { display: grid; gap: 2px; }
+    .mini-cell { width: 10px; height: 10px; border-radius: 2px; }
+
+    /* Tactile Board */
+    .board-center { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(6, 72px);
+      grid-template-rows: repeat(4, 72px);
+      gap: 7px;
+      padding: 13px;
+      background: rgba(11, 8, 6, 0.9);
+      border-radius: 16px;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      box-shadow: inset 0 4px 24px rgba(0, 0, 0, 0.75), 0 0 36px rgba(245, 158, 11, 0.07);
+      user-select: none;
+      transition: transform 0.08s;
+    }
+    .board.holding { cursor: none; }
+    @media (max-width: 540px) {
+      .board { grid-template-columns: repeat(6, 48px); grid-template-rows: repeat(4, 48px); gap: 5px; padding: 8px; }
+    }
+    .board.shake { animation: boardShake 0.24s ease-in-out; }
+    @keyframes boardShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    .cell {
+      background: rgba(34, 27, 22, 0.85);
+      border: 2px solid rgba(245, 158, 11, 0.12);
+      border-radius: 11px;
+      cursor: inherit;
+      transition: background 0.12s, border-color 0.12s, box-shadow 0.15s, transform 0.12s;
+    }
+    .cell.filled {
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.28),
+                  inset 0 -4px 8px rgba(0, 0, 0, 0.35),
+                  0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .cell.pop { animation: tilePop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes tilePop {
+      0% { transform: scale(0.76); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .cell.hint {
+      border-color: #34d399 !important;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.55), inset 0 0 10px rgba(16, 185, 129, 0.32);
+    }
+    .cell.hover-ok { background: rgba(245, 158, 11, 0.34) !important; border-color: #fbbf24; }
+    .cell.hover-bad { background: rgba(244, 63, 94, 0.38) !important; border-color: #fb7185; }
+
+    /* Bottom Buttons */
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.14s, box-shadow 0.14s, border-color 0.14s;
+    }
+    .btn:hover { background: rgba(56, 44, 34, 0.95); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn-trash { background: rgba(159, 18, 57, 0.5); border-color: rgba(244, 63, 94, 0.45); color: #fecdd3; }
+    .btn-trash.pulse { background: var(--red); border-color: #fda4af; color: #fff; box-shadow: 0 0 16px rgba(244, 63, 94, 0.65); }
+    .btn-deluxe { background: rgba(134, 25, 143, 0.45); border-color: rgba(217, 70, 239, 0.5); color: #f5d0fe; }
+    .btn-deluxe.active {
+      background: linear-gradient(135deg, #c026d3, #9333ea);
+      border-color: #f0abfc;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(217, 70, 239, 0.55);
+    }
+    .btn-apply { width: 100%; padding: 11px; background: linear-gradient(135deg, #10b981, #059669); border: none; color: #031a12; font-size: 0.88rem; }
+
+    /* Right Panel */
+    .rec-card {
+      padding: 15px;
+      border-radius: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--jade);
+      margin-bottom: 16px;
+    }
+    .rec-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .rec-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .streak-badge {
+      display: none;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #140c06;
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+    }
+    .streak-badge.show { display: inline-block; animation: tilePop 0.25s ease; }
+    .rec-main { font-size: 1.14rem; font-weight: 800; color: #34d399; }
+
+    .stats { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .stat-row { display: flex; justify-content: space-between; font-size: 0.86rem; }
+    .stat-row span { color: var(--muted); }
+    .meter { width: 100%; height: 8px; background: rgba(15, 11, 9, 0.9); border-radius: 999px; overflow: hidden; margin-top: -4px; }
+    .meter-fill { height: 100%; width: 50%; background: linear-gradient(90deg, var(--red), var(--amber), var(--jade)); transition: width 0.28s; }
+
+    .history-wrap { border-top: 1px solid var(--border); padding-top: 14px; }
+    .history-head { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .history-list { max-height: 225px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .h-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      background: var(--surface);
+      border-radius: 8px;
+      border-left: 3px solid #6b5b4d;
+      font-size: 0.78rem;
+    }
+
+    /* Win Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 7, 5, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: #1b1410;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 20px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(245, 158, 11, 0.16);
+      animation: tilePop 0.3s ease;
+    }
+    .modal-icon { font-size: 2.8rem; margin-bottom: 8px; }
+    .modal h2 { font-size: 1.35rem; font-weight: 800; color: var(--amber); margin-bottom: 6px; }
+    .modal-sub { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; }
+    .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .m-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .m-stat span { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+    .m-stat strong { font-size: 1.2rem; }
+    .vs-box {
+      display: none;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+    }
+    .vs-box.show { display: block; }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-btns .btn { flex: 1; padding: 11px; }
+    .btn-share { background: linear-gradient(135deg, var(--amber), var(--copper)); border: none; color: #140c06; }
+
+    /* Footer */
+    details {
+      margin-top: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    summary { cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--muted); }
+    .info-text { margin-top: 10px; font-size: 0.84rem; color: var(--muted); line-height: 1.65; }
+    .info-text strong { color: var(--text); }
+  </style>
+</head>
+<body data-event="balik">
+  <canvas id="ambientCanvas"></canvas>
+  <div id="cursorPiece"><div class="cp-grid" id="cpGrid"></div></div>
+
+  <div class="app">
+    <div class="topbar">
+      <div class="logo-group">
+        <div class="logo">
+          <div class="logo-icon">🦀</div>
+          <div class="logo-text">YABBY</div>
+        </div>
+        <nav class="hub-switch" aria-label="Oyun Seçici">
+          <a class="hub-pill active" href="./">Balık</a>
+          <a class="hub-pill" href="../okey/">Okey</a>
+          <a class="hub-pill" href="../krali-yakala/">Kralı Yakala</a>
+        </nav>
+      </div>
+
+      <div class="nav-right">
+        <div class="tabs">
+          <button class="tab active" id="tabPlay" onclick="setMode('play')">Oyna</button>
+          <button class="tab daily" id="tabDaily" onclick="setMode('daily')">Günlük</button>
+          <button class="tab" id="tabLab" onclick="setMode('lab')">Çözücü</button>
+        </div>
+
+        <div class="vol-pill" title="Ses Seviyesi (0–100)">
+          <button class="vol-btn" id="btnMute" onclick="toggleMute()">🔊</button>
+          <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="60" oninput="onVolumeChange(this.value)" />
+          <span class="vol-num" id="volNum">60</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="daily-strip" id="dailyStrip">
+      <span>📅 <strong id="dailyDateLabel">Bugünün Tahtası</strong> — Bugün herkese aynı taş sırası gelir. Yabby'yi geçebilir misin?</span>
+      <span style="color:var(--muted);font-size:0.78rem;">İpuçları varsayılan kapalı</span>
+    </div>
+
+    <div class="layout">
+      <!-- LEFT: BOARD -->
+      <div class="card">
+        <div class="solver-bar" id="solverBar">
+          <div class="solver-row">
+            <span>Dolu kareleri işaretle, elindeki taşı seç:</span>
+            <div class="stepper">
+              <span style="color:var(--muted);">Hamle</span>
+              <button onclick="nudgeStep(-1)">−</button>
+              <input type="number" id="labStep" min="0" max="24" value="0" oninput="onLabChange()" onchange="onLabChange(true)" />
+              <button onclick="nudgeStep(1)">+</button>
+            </div>
+          </div>
+          <div class="shape-picker" id="shapePicker"></div>
+        </div>
+
+        <!-- Prominent Hand Tray -->
+        <div class="hand-tray" id="handTray">
+          <div class="hand-left">
+            <div class="piece-box" id="pieceBox"><div id="piecePreview" class="p-grid"></div></div>
+            <div class="hand-meta">
+              <div class="tag" id="handTag">ELİNDEKİ TAŞ</div>
+              <strong id="pieceName">—</strong>
+              <span id="moveCounter">Hamle 0 / 24</span>
+            </div>
+          </div>
+          <button class="btn btn-deluxe" id="btnDeluxe" onclick="toggleDeluxe()">Deluxe 2×3</button>
+        </div>
+
+        <div class="board-center">
+          <div class="board" id="board"></div>
+
+          <div class="btn-row">
+            <button class="btn btn-trash" id="btnTrash" onclick="trashPiece()">Çöpe At (Sağ Tık)</button>
+            <button class="btn" id="btnHint" onclick="toggleHint()">İpucu: Açık</button>
+            <button class="btn" id="btnReset" onclick="resetGame()">Yeni Oyun</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: EVAL & FEEDBACK -->
+      <div class="card">
+        <div class="rec-card" id="recCard">
+          <div class="rec-top">
+            <div class="rec-label">Önerilen Hamle</div>
+            <span class="streak-badge" id="streakBadge">🔥 3× Seri</span>
+          </div>
+          <div class="rec-main" id="recMain">Hazırlanıyor...</div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-row">
+            <span>Altın Sandık (B) Şansı</span>
+            <strong id="goldVal" style="color:var(--amber);">—</strong>
+          </div>
+          <div class="meter"><div class="meter-fill" id="evBar"></div></div>
+          <div class="stat-row">
+            <span>Tahmini Bitiş</span>
+            <strong id="emovesVal" style="color:#34d399;">—</strong>
+          </div>
+        </div>
+
+        <div id="solverApplyWrap" style="display:none;margin-bottom:14px;">
+          <button class="btn btn-apply" onclick="applyBestMoveInLab()">Öneriyi Tahtaya Koy</button>
+        </div>
+
+        <div class="history-wrap" id="historySection">
+          <div class="history-head">
+            <span>Hamlelerin</span>
+            <span>Doğruluk: <strong id="accVal" style="color:var(--amber);">%100</strong></span>
+          </div>
+          <div class="history-list" id="moveLog">
+            <div style="color:var(--muted);font-size:0.8rem;">Taş elinde! Tahtaya gel, sol tıkla koy veya sağ tıkla at.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <details>
+      <summary>Yabby nasıl çalışıyor?</summary>
+      <div class="info-text">
+        <p style="margin-bottom:6px;"><strong>Ne yapar?</strong> 4×6 tahtada oluşabilecek tüm ihtimaller önceden matematiksel olarak hesaplandı. Elindeki taşı nereye koyarsan (veya ne zaman çöpe atarsan) en az hamlede bitirme şansının en yüksek olacağını gösterir.</p>
+        <p style="margin-bottom:6px;"><strong>Sonuçlar:</strong> 1 milyon deneme oyununda ortalama <strong>15–16 hamlede</strong> biter; oyunların yarısı <strong>14 hamle veya altında</strong> tamamlanır ve yaklaşık her <strong>5 oyundan 1'i</strong> Altın Sandık (B) verir.</p>
+        <p><strong>Güvenli mi?</strong> Evet. Tamamen tarayıcında çalışır; oyuna tıklayan veya müdahale eden bir bot/makro değildir.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- VICTORY MODAL -->
+  <div class="modal-backdrop" id="winModal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="modal-icon" id="modalIcon">🏆</div>
+      <h2 id="modalTitle">Altın Sandık (B)!</h2>
+      <div class="modal-sub" id="modalSub">Tahtayı tamamladın!</div>
+      <div class="modal-grid">
+        <div class="m-stat"><span>Hamle</span><strong id="mMoves">10</strong></div>
+        <div class="m-stat"><span>Doğruluk</span><strong id="mAcc" style="color:var(--jade);">%96</strong></div>
+      </div>
+      <div class="vs-box" id="vsBox">Yabby aynı taşlarla oynuyor...</div>
+      <div class="modal-btns">
+        <button class="btn btn-share" id="btnShare" onclick="copyShareScore()">Skoru Kopyala</button>
+        <button class="btn" onclick="closeModal(); resetGame();">Tekrar Oyna</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ====== 2. VOLUME 0-100 WEB AUDIO SYNTH (Synced with Nexus localStorage) ====== */
+const NEXUS_SOUND_KEY = "nexus_sound";
+const NEXUS_SOUND_VOL_KEY = "nexus_sound_vol";
+let lastNonZeroVol = (() => {
+  const saved = Number(localStorage.getItem(NEXUS_SOUND_VOL_KEY));
+  return Number.isFinite(saved) && saved > 0 ? Math.min(100, Math.round(saved)) : 60;
+})();
+let volume = localStorage.getItem(NEXUS_SOUND_KEY) === "false" ? 0 : lastNonZeroVol;
+let audioCtx = null;
+
+function syncVolumeUI() {
+  const slider = document.getElementById("volSlider");
+  const numEl = document.getElementById("volNum");
+  const btnEl = document.getElementById("btnMute");
+  if (slider) slider.value = String(volume);
+  if (numEl) numEl.textContent = String(volume);
+  if (btnEl) btnEl.textContent = volume === 0 ? "🔇" : volume < 40 ? "🔉" : "🔊";
+}
+function onVolumeChange(val) {
+  volume = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+  if (volume > 0) {
+    lastNonZeroVol = volume;
+    localStorage.setItem(NEXUS_SOUND_VOL_KEY, String(volume));
+    localStorage.setItem(NEXUS_SOUND_KEY, "true");
+  } else {
+    localStorage.setItem(NEXUS_SOUND_KEY, "false");
+  }
+  syncVolumeUI();
+}
+function toggleMute() {
+  const next = volume > 0 ? 0 : (lastNonZeroVol || 60);
+  onVolumeChange(next);
+}
+syncVolumeUI();
+function playTone(freq, dur, type = "sine", baseVol = 0.14, slideTo = null) {
+  if (volume <= 0) return;
+  const vol = baseVol * (volume / 100);
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+function sfxPlace(streak) { playTone(380 + Math.min(streak, 8) * 35, 0.09, "triangle", 0.14, 580 + Math.min(streak, 8) * 35); }
+function sfxTrash() { playTone(240, 0.11, "sine", 0.11, 120); }
+function sfxBlunder() { playTone(150, 0.16, "sawtooth", 0.08, 95); }
+function sfxWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.14), i * 85)); }
+
+/* ====== 3. DETERMINISTIC DAILY SEED ====== */
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function generateDailySeq() {
+  const key = getTodayKey();
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const rng = mulberry32(h);
+  const seq = [];
+  for (let i = 0; i < 80; i++) seq.push(Math.floor(rng() * 6));
+  return seq;
+}
+
+/* ====== 4. YABBY ENGINE (682 KB ONNX + 180-DEG TTA) ====== */
+const SHAPES = [
+  { name: "1×1", color: "#f97316", cells: [[0,0]], pivot: [0,0], h: 1, w: 1 },
+  { name: "2×2", color: "#06b6d4", cells: [[0,0],[0,1],[1,0],[1,1]], pivot: [0,0], h: 2, w: 2 },
+  { name: "1×3", color: "#3b82f6", cells: [[0,0],[1,0],[2,0]], pivot: [1,0], h: 3, w: 1 },
+  { name: "L", color: "#22c55e", cells: [[0,0],[1,0],[1,1]], pivot: [1,0], h: 2, w: 2 },
+  { name: "Ters L", color: "#eab308", cells: [[0,0],[0,1],[1,1]], pivot: [0,1], h: 2, w: 2 },
+  { name: "Z", color: "#ef4444", cells: [[0,0],[0,1],[1,1],[1,2]], pivot: [0,1], h: 2, w: 3 },
+  { name: "Deluxe 2×3", color: "#d946ef", cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]], pivot: [0,1], h: 2, w: 3 },
+];
+const DELUXE_ID = 6;
+const FULL_BOARD = (1 << 24) - 1;
+const RHO_STAR = 0.135081;
+
+let session = null;
+let mode = "play";
+let board = 0;
+let cellColors = new Array(24).fill(null);
+let currentShape = 0;
+let savedShapeBeforeDeluxe = null;
+let stepCount = 0;
+let showHint = true;
+let currentEval = null;
+let moveHistory = [];
+let streak = 0;
+let dailySeq = generateDailySeq();
+let lastYabbyDailyMoves = null;
+let hoverAnchor = -1;
+let hoverPos = null;
+let cellEls = [];
+let savedPlayState = null;
+
+function resolveAnchorFromFloat(shapeId, rFloat, cFloat) {
+  const s = SHAPES[shapeId];
+  const r0 = Math.max(0, Math.min(4 - s.h, Math.round(rFloat - s.h / 2)));
+  const c0 = Math.max(0, Math.min(6 - s.w, Math.round(cFloat - s.w / 2)));
+  return r0 * 6 + c0;
+}
+function resolveAnchor(shapeId, cellIdx) {
+  if (hoverPos) return resolveAnchorFromFloat(shapeId, hoverPos.r, hoverPos.c);
+  const s = SHAPES[shapeId];
+  const r = Math.floor(cellIdx / 6), c = cellIdx % 6;
+  const r0 = Math.max(0, Math.min(4 - s.h, r - s.pivot[0]));
+  const c0 = Math.max(0, Math.min(6 - s.w, c - s.pivot[1]));
+  return r0 * 6 + c0;
+}
+function getMask(shapeId, r0, c0) {
+  let mask = 0;
+  for (const [dr, dc] of SHAPES[shapeId].cells) {
+    const r = r0 + dr, c = c0 + dc;
+    if (r < 0 || r >= 4 || c < 0 || c >= 6) return -1;
+    mask |= (1 << (r * 6 + c));
+  }
+  return mask;
+}
+
+function updateCursorPieceVisual() {
+  const s = SHAPES[currentShape];
+  const grid = document.getElementById("cpGrid");
+  grid.style.gridTemplateColumns = `repeat(${s.w}, 34px)`;
+  grid.innerHTML = "";
+  for (let r = 0; r < s.h; r++) {
+    for (let c = 0; c < s.w; c++) {
+      const d = document.createElement("div");
+      const on = s.cells.some(([cr, cc]) => cr === r && cc === c);
+      if (on) {
+        d.className = "cp-cell";
+        d.style.background = s.color;
+      } else {
+        d.style.width = "34px";
+        d.style.height = "34px";
+      }
+      grid.appendChild(d);
+    }
+  }
+}
+
+function setCursorHolding(active, clientX = 0, clientY = 0) {
+  const cp = document.getElementById("cursorPiece");
+  const boardEl = document.getElementById("board");
+  const tray = document.getElementById("handTray");
+  if (active && mode !== "lab" && board !== FULL_BOARD) {
+    cp.style.display = "block";
+    cp.style.left = `${clientX}px`;
+    cp.style.top = `${clientY}px`;
+    boardEl.classList.add("holding");
+    tray.classList.add("lifted");
+  } else {
+    cp.style.display = "none";
+    boardEl.classList.remove("holding");
+    tray.classList.remove("lifted");
+  }
+}
+
+function buildBoardDOM() {
+  const el = document.getElementById("board");
+  el.innerHTML = "";
+  cellEls = [];
+  el.oncontextmenu = (e) => {
+    if (mode !== "lab" && board !== FULL_BOARD) { e.preventDefault(); trashPiece(); }
+  };
+  el.onmousemove = (e) => {
+    if (mode === "lab" || board === FULL_BOARD) { setCursorHolding(false); return; }
+    const rect = el.getBoundingClientRect();
+    const pad = 13;
+    const cFloat = ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 6;
+    const rFloat = ((e.clientY - rect.top - pad) / (rect.height - pad * 2)) * 4;
+    hoverPos = { r: rFloat, c: cFloat };
+    hoverAnchor = 0;
+    setCursorHolding(true, e.clientX, e.clientY);
+    renderBoard();
+  };
+  el.onmouseleave = () => {
+    if (mode !== "lab") { hoverPos = null; hoverAnchor = -1; setCursorHolding(false); renderBoard(); }
+  };
+  el.onclick = (e) => {
+    if (mode === "lab" || board === FULL_BOARD) return;
+    const rect = el.getBoundingClientRect();
+    const pad = 13;
+    const cFloat = ((e.clientX - rect.left - pad) / (rect.width - pad * 2)) * 6;
+    const rFloat = ((e.clientY - rect.top - pad) / (rect.height - pad * 2)) * 4;
+    hoverPos = { r: rFloat, c: cFloat };
+    hoverAnchor = 0;
+    onPlayPlace();
+  };
+  for (let i = 0; i < 24; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.addEventListener("click", () => { if (mode === "lab") onLabCellClick(i); });
+    el.appendChild(cell);
+    cellEls.push(cell);
+  }
+}
+
+function buildShapePicker() {
+  const wrap = document.getElementById("shapePicker");
+  wrap.innerHTML = "";
+  SHAPES.forEach((s, idx) => {
+    const tile = document.createElement("button");
+    tile.className = "shape-tile" + (idx === currentShape ? " active" : "");
+    tile.title = s.name;
+    const grid = document.createElement("div");
+    grid.className = "mini-grid";
+    grid.style.gridTemplateColumns = `repeat(${s.w}, 10px)`;
+    for (let r = 0; r < s.h; r++) {
+      for (let c = 0; c < s.w; c++) {
+        const d = document.createElement("div");
+        d.className = "mini-cell";
+        d.style.background = s.cells.some(([cr, cc]) => cr === r && cc === c) ? s.color : "transparent";
+        grid.appendChild(d);
+      }
+    }
+    tile.appendChild(grid);
+    tile.onclick = () => { currentShape = idx; syncShapePicker(); renderPiecePreview(); updateEvalUI(); };
+    wrap.appendChild(tile);
+  });
+}
+
+function syncShapePicker() {
+  document.querySelectorAll(".shape-tile").forEach((el, j) => el.classList.toggle("active", j === currentShape));
+}
+
+function syncDeluxeButton() {
+  const btn = document.getElementById("btnDeluxe");
+  const isDel = (currentShape === DELUXE_ID && mode === "play");
+  btn.classList.toggle("active", isDel);
+  btn.textContent = isDel ? "Deluxe İptal ✕" : "Deluxe 2×3";
+}
+
+async function runInference(b, sId, step) {
+  if (!session) return null;
+  const winVal = (step + 1) <= 10 ? 3.0 : (step + 1) <= 24 ? 2.0 : 1.0;
+
+  const legalActs = [24], nextBoards = [b], masks = [0];
+  for (let a = 0; a < 24; a++) {
+    const m = getMask(sId, Math.floor(a / 6), a % 6);
+    if (m !== -1 && (b & m) === 0) { legalActs.push(a); nextBoards.push(b | m); masks.push(m); }
+  }
+
+  const n = legalActs.length;
+  const input = new Float32Array(2 * n * 25);
+  const stepNorm = Math.min(step + 1, 25) / 25.0;
+  for (let k = 0; k < n; k++) {
+    const nb = nextBoards[k];
+    const off1 = k * 25, off2 = (n + k) * 25;
+    for (let i = 0; i < 24; i++) {
+      const bit = ((nb >> i) & 1) ? 1.0 : 0.0;
+      input[off1 + i] = bit;
+      input[off2 + (23 - i)] = bit;
+    }
+    input[off1 + 24] = stepNorm;
+    input[off2 + 24] = stepNorm;
+  }
+
+  const out = await session.run({ state: new ort.Tensor("float32", input, [2 * n, 25]) });
+  const rawVals = out.values.data;
+  const vals = new Float32Array(n * 4);
+  for (let k = 0; k < n * 4; k++) vals[k] = 0.5 * (rawVals[k] + rawVals[n * 4 + k]);
+
+  const actionScores = {};
+  const candidates = new Array(n);
+  let maxRen = -1e9;
+
+  for (let k = 0; k < n; k++) {
+    const a = legalActs[k], nb = nextBoards[k];
+    let ev, ren, gold, em;
+    if (nb === FULL_BOARD) {
+      ev = winVal; ren = winVal - RHO_STAR; gold = step < 10 ? 1.0 : 0.0; em = 1.0;
+    } else {
+      const off = k * 4;
+      em = vals[off + 3] + 1.0;
+      if (step >= 23) { ev = 1.0; ren = 1.0 - RHO_STAR * em; }
+      else { ev = vals[off]; ren = vals[off + 1] - RHO_STAR; }
+      gold = (step + 1) < 10 ? vals[off + 2] : 0.0;
+    }
+    actionScores[a] = ren;
+    candidates[k] = { ev, ren, gold, em };
+    if (ren > maxRen) maxRen = ren;
+  }
+
+  let bestIdx = 0, bestEm = 1e9;
+  for (let k = 0; k < n; k++) {
+    const c = candidates[k];
+    if (c.ren >= maxRen - 1e-4 && c.em < bestEm) {
+      bestIdx = k;
+      bestEm = c.em;
+    }
+  }
+  const best = candidates[bestIdx];
+  return { bestAct: legalActs[bestIdx], bestMask: masks[bestIdx], actionScores, bestScore: best.ren, ev: best.ev, goldL: best.gold, expMoves: best.em };
+}
+
+async function simulateYabbyOnSeq(seq) {
+  let b = 0;
+  for (let t = 0; t < seq.length; t++) {
+    const res = await runInference(b, seq[t], t);
+    if (res.bestAct < 24) b |= res.bestMask;
+    if (b === FULL_BOARD) return t + 1;
+  }
+  return seq.length;
+}
+
+function gradeFromLoss(bestAct, playerAct, actionScores, bestScore) {
+  if (playerAct === bestAct) return { text: "Mükemmel", color: "#10b981", loss: 0.0 };
+  const pScore = actionScores[playerAct] !== undefined ? actionScores[playerAct] : actionScores[24];
+  const loss = Math.max(0, bestScore - pScore);
+  if (loss <= 0.005) return { text: "Mükemmel", color: "#10b981", loss };
+  if (loss <= 0.03) return { text: "İyi", color: "#84cc16", loss };
+  if (loss <= 0.08) return { text: "Hata", color: "#facc15", loss };
+  if (loss <= 0.18) return { text: "Büyük Hata", color: "#f97316", loss };
+  return { text: "Facia", color: "#f43f5e", loss };
+}
+
+function renderPiecePreview(popAnim = false) {
+  const s = SHAPES[currentShape];
+  const el = document.getElementById("piecePreview");
+  el.style.gridTemplateColumns = `repeat(${s.w}, 13px)`;
+  el.innerHTML = "";
+  for (let r = 0; r < s.h; r++) {
+    for (let c = 0; c < s.w; c++) {
+      const d = document.createElement("div");
+      d.className = "p-dot";
+      d.style.background = s.cells.some(([cr, cc]) => cr === r && cc === c) ? s.color : "transparent";
+      el.appendChild(d);
+    }
+  }
+  document.getElementById("pieceName").textContent = s.name;
+  document.getElementById("moveCounter").textContent = `Hamle ${stepCount} / 24`;
+  if (popAnim) {
+    const box = document.getElementById("pieceBox");
+    box.classList.remove("draw-pop");
+    void box.offsetWidth;
+    box.classList.add("draw-pop");
+  }
+  updateCursorPieceVisual();
+  syncDeluxeButton();
+}
+
+function renderBoard(popMask = 0) {
+  if (cellEls.length !== 24) buildBoardDOM();
+  let hoverMask = -1, hoverValid = false;
+  if (mode !== "lab" && hoverAnchor >= 0 && board !== FULL_BOARD) {
+    const a = resolveAnchor(currentShape, hoverAnchor);
+    hoverMask = getMask(currentShape, Math.floor(a / 6), a % 6);
+    hoverValid = hoverMask !== -1 && (board & hoverMask) === 0;
+  }
+  for (let i = 0; i < 24; i++) {
+    const cell = cellEls[i];
+    const filled = ((board >> i) & 1) === 1;
+    cell.classList.toggle("filled", filled);
+    cell.style.background = filled ? (cellColors[i] || "#574b41") : "";
+    const isHint = Boolean(showHint && currentEval && currentEval.bestAct < 24 && ((currentEval.bestMask >> i) & 1));
+    cell.classList.toggle("hint", isHint);
+    const inHover = hoverMask !== -1 && ((hoverMask >> i) & 1);
+    cell.classList.toggle("hover-ok", Boolean(inHover && hoverValid));
+    cell.classList.toggle("hover-bad", Boolean(inHover && !hoverValid));
+    if ((popMask >> i) & 1) {
+      cell.classList.remove("pop");
+      void cell.offsetWidth;
+      cell.classList.add("pop");
+    }
+  }
+  document.getElementById("btnTrash").classList.toggle("pulse", Boolean(showHint && currentEval && currentEval.bestAct === 24));
+}
+
+function updateStreakBadge() {
+  const b = document.getElementById("streakBadge");
+  if (streak >= 3 && mode !== "lab") {
+    b.textContent = `🔥 ${streak}× Seri`;
+    b.classList.add("show");
+  } else {
+    b.classList.remove("show");
+  }
+}
+
+async function updateEvalUI() {
+  if (!session) return;
+  const card = document.getElementById("recCard");
+  const main = document.getElementById("recMain");
+
+  if (board === FULL_BOARD) {
+    currentEval = null;
+    setCursorHolding(false);
+    const chest = stepCount <= 10 ? "Altın Sandık (B)" : stepCount <= 24 ? "Altın Sandık (O)" : "Altın Sandık (K)";
+    card.style.borderLeftColor = "#10b981";
+    main.style.color = "#34d399";
+    main.textContent = chest;
+    document.getElementById("goldVal").textContent = stepCount <= 10 ? "%100" : "%0";
+    document.getElementById("emovesVal").textContent = `${stepCount} hamle`;
+    document.getElementById("evBar").style.width = stepCount <= 10 ? "100%" : stepCount <= 24 ? "55%" : "15%";
+    renderBoard();
+    return;
+  }
+
+  currentEval = await runInference(board, currentShape, stepCount);
+  const totalEst = Math.round(stepCount + currentEval.expMoves);
+  document.getElementById("goldVal").textContent = `%${(currentEval.goldL * 100).toFixed(0)}`;
+  document.getElementById("emovesVal").textContent = `~${totalEst} hamle`;
+  const pct = Math.max(4, Math.min(100, ((currentEval.ev - 1.0) / 2.0) * 100));
+  document.getElementById("evBar").style.width = `${pct}%`;
+
+  if (!showHint && mode === "daily") {
+    card.style.borderLeftColor = "#f59e0b";
+    main.style.color = "#fbbf24";
+    main.textContent = "Meydan Okuma Modu";
+  } else if (currentEval.bestAct === 24) {
+    card.style.borderLeftColor = "#f43f5e";
+    main.style.color = "#fb7185";
+    main.textContent = "Çöpe At (Sağ Tık)";
+  } else {
+    const r = Math.floor(currentEval.bestAct / 6) + 1;
+    const c = (currentEval.bestAct % 6) + 1;
+    card.style.borderLeftColor = "#10b981";
+    main.style.color = "#34d399";
+    main.textContent = `Satır ${r}, Sütun ${c}`;
+  }
+  renderBoard();
+}
+
+function getAccuracyPct() {
+  if (moveHistory.length === 0) return 100;
+  const avgLoss = moveHistory.reduce((s, m) => s + m.grade.loss, 0) / moveHistory.length;
+  return Math.max(0, Math.min(100, Math.round(100 * Math.exp(-4.5 * avgLoss))));
+}
+
+function recordMoveLog(playerAct) {
+  if (!currentEval) return;
+  const g = gradeFromLoss(currentEval.bestAct, playerAct, currentEval.actionScores, currentEval.bestScore);
+  moveHistory.push({ grade: g });
+
+  if (g.text === "Mükemmel") streak++;
+  else streak = 0;
+  updateStreakBadge();
+
+  if (g.text === "Facia") {
+    sfxBlunder();
+    const bEl = document.getElementById("board");
+    bEl.classList.remove("shake");
+    void bEl.offsetWidth;
+    bEl.classList.add("shake");
+  }
+
+  document.getElementById("accVal").textContent = `%${getAccuracyPct()}`;
+
+  const logEl = document.getElementById("moveLog");
+  if (moveHistory.length === 1) logEl.innerHTML = "";
+  const pTxt = playerAct === 24 ? "ÇÖP" : `(${Math.floor(playerAct/6)+1},${playerAct%6+1})`;
+  const item = document.createElement("div");
+  item.className = "h-item";
+  item.style.borderLeftColor = g.color;
+  item.innerHTML = `<span>#${stepCount+1} ${SHAPES[currentShape].name} · ${pTxt}</span><strong style="color:${g.color};">${g.text}</strong>`;
+  logEl.prepend(item);
+}
+
+async function openWinModal() {
+  sfxWin();
+  const acc = getAccuracyPct();
+  const isB = stepCount <= 10, isO = stepCount <= 24;
+  document.getElementById("modalIcon").textContent = isB ? "🏆" : isO ? "🎁" : "🦀";
+  document.getElementById("modalTitle").textContent = isB ? "Altın Sandık (B)!" : isO ? "Altın Sandık (O)!" : "Altın Sandık (K)";
+  document.getElementById("modalSub").textContent = isB ? "Efsanevi! 10 hamle sınırını aştın." : "Tahtayı başarıyla tamamladın.";
+  document.getElementById("mMoves").textContent = `${stepCount} hamle`;
+  document.getElementById("mAcc").textContent = `%${acc}`;
+  document.getElementById("btnShare").textContent = "Skoru Kopyala";
+
+  const vsBox = document.getElementById("vsBox");
+  if (mode === "daily") {
+    vsBox.classList.add("show");
+    vsBox.textContent = "Yabby aynı taşlarla oynuyor...";
+    document.getElementById("winModal").classList.add("show");
+    lastYabbyDailyMoves = await simulateYabbyOnSeq(dailySeq);
+    const verdict = stepCount < lastYabbyDailyMoves ? "Yabby'yi yendin! 🔥"
+                  : stepCount === lastYabbyDailyMoves ? "Yabby ile berabere! 🤝"
+                  : `Yabby ${lastYabbyDailyMoves} hamlede bitirdi.`;
+    vsBox.innerHTML = `📅 <strong>Bugünün Tahtası (${getTodayKey()})</strong><br/>Sen: <strong>${stepCount}</strong> · Yabby: <strong>${lastYabbyDailyMoves}</strong> — ${verdict}`;
+  } else {
+    vsBox.classList.remove("show");
+    document.getElementById("winModal").classList.add("show");
+  }
+}
+
+function closeModal() { document.getElementById("winModal").classList.remove("show"); }
+
+function copyShareScore() {
+  const chest = stepCount <= 10 ? "Altın (B) 🏆" : stepCount <= 24 ? "Altın (O) 🎁" : "Altın (K)";
+  const acc = getAccuracyPct();
+  let text = `🦀 YABBY · ${stepCount} Hamle (${chest}) · %${acc} Doğruluk`;
+  if (mode === "daily" && lastYabbyDailyMoves !== null) {
+    text = `🦀 YABBY Günlük (${getTodayKey()})\nSen: ${stepCount} hamle · Yabby: ${lastYabbyDailyMoves} hamle\n${chest} · %${acc} Doğruluk`;
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    document.getElementById("btnShare").textContent = "Kopyalandı! ✓";
+  });
+}
+
+function nextPieceForMode(nextStep) {
+  if (mode === "daily") return dailySeq[nextStep % dailySeq.length];
+  return Math.floor(Math.random() * 6);
+}
+
+async function onLabCellClick(idx) {
+  board ^= (1 << idx);
+  cellColors[idx] = ((board >> idx) & 1) ? "#6b5b4d" : null;
+  sfxPlace(0);
+  renderBoard(1 << idx);
+  await updateEvalUI();
+}
+
+async function onPlayPlace() {
+  if (board === FULL_BOARD) return;
+  const anchor = resolveAnchor(currentShape, 0);
+  const m = getMask(currentShape, Math.floor(anchor / 6), anchor % 6);
+  if (m === -1 || (board & m) !== 0) return;
+
+  recordMoveLog(anchor);
+  sfxPlace(streak);
+  board |= m;
+  for (let i = 0; i < 24; i++) if ((m >> i) & 1) cellColors[i] = SHAPES[currentShape].color;
+  stepCount++;
+  savedShapeBeforeDeluxe = null;
+
+  if (board === FULL_BOARD) {
+    renderPiecePreview();
+    renderBoard(m);
+    await updateEvalUI();
+    await openWinModal();
+    return;
+  }
+  currentShape = nextPieceForMode(stepCount);
+  renderPiecePreview(true);
+  renderBoard(m);
+  await updateEvalUI();
+}
+
+async function applyBestMoveInLab() {
+  if (mode !== "lab" || !currentEval || board === FULL_BOARD) return;
+  let popM = 0;
+  if (currentEval.bestAct < 24) {
+    popM = currentEval.bestMask;
+    board |= popM;
+    for (let i = 0; i < 24; i++) if ((popM >> i) & 1) cellColors[i] = SHAPES[currentShape].color;
+    sfxPlace(2);
+  } else {
+    sfxTrash();
+  }
+  stepCount = Math.min(24, stepCount + 1);
+  document.getElementById("labStep").value = String(stepCount);
+  renderPiecePreview();
+  renderBoard(popM);
+  await updateEvalUI();
+}
+
+async function toggleDeluxe() {
+  if (mode !== "play" || board === FULL_BOARD) return;
+  if (currentShape === DELUXE_ID) {
+    currentShape = savedShapeBeforeDeluxe !== null ? savedShapeBeforeDeluxe : Math.floor(Math.random() * 6);
+    savedShapeBeforeDeluxe = null;
+  } else {
+    savedShapeBeforeDeluxe = currentShape;
+    currentShape = DELUXE_ID;
+  }
+  renderPiecePreview(true);
+  await updateEvalUI();
+}
+
+async function trashPiece() {
+  if (mode === "lab" || board === FULL_BOARD) return;
+  sfxTrash();
+  recordMoveLog(24);
+  stepCount++;
+  savedShapeBeforeDeluxe = null;
+  currentShape = nextPieceForMode(stepCount);
+  renderPiecePreview(true);
+  await updateEvalUI();
+}
+
+function toggleHint() {
+  showHint = !showHint;
+  document.getElementById("btnHint").textContent = showHint ? "İpucu: Açık" : "İpucu: Kapalı";
+  updateEvalUI();
+}
+
+async function resetGame() {
+  board = 0;
+  cellColors = new Array(24).fill(null);
+  stepCount = 0;
+  streak = 0;
+  savedShapeBeforeDeluxe = null;
+  hoverAnchor = -1;
+  hoverPos = null;
+  setCursorHolding(false);
+  updateStreakBadge();
+  if (mode === "lab") {
+    document.getElementById("labStep").value = "0";
+    syncShapePicker();
+  } else {
+    moveHistory = [];
+    currentShape = nextPieceForMode(0);
+    document.getElementById("accVal").textContent = "%100";
+    document.getElementById("moveLog").innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Taş elinde! Tahtaya gel, sol tıkla koy veya sağ tıkla at.</div>`;
+  }
+  renderPiecePreview(true);
+  await updateEvalUI();
+}
+
+async function setMode(newMode) {
+  if (newMode === mode) return;
+  if (mode === "play" && newMode === "lab") {
+    savedPlayState = { board, cellColors: [...cellColors], currentShape, savedShapeBeforeDeluxe, stepCount };
+  }
+  mode = newMode;
+  hoverAnchor = -1;
+  hoverPos = null;
+  setCursorHolding(false);
+
+  document.getElementById("tabPlay").classList.toggle("active", mode === "play");
+  document.getElementById("tabDaily").classList.toggle("active", mode === "daily");
+  document.getElementById("tabLab").classList.toggle("active", mode === "lab");
+  document.getElementById("dailyStrip").classList.toggle("show", mode === "daily");
+  document.getElementById("solverBar").classList.toggle("show", mode === "lab");
+  document.getElementById("handTray").style.display = mode !== "lab" ? "flex" : "none";
+  document.getElementById("solverApplyWrap").style.display = mode === "lab" ? "block" : "none";
+  document.getElementById("btnTrash").style.display = mode !== "lab" ? "inline-block" : "none";
+  document.getElementById("btnDeluxe").style.display = mode === "play" ? "inline-block" : "none";
+  document.getElementById("btnReset").textContent = mode === "lab" ? "Temizle" : "Yeni Oyun";
+  document.getElementById("historySection").style.display = mode !== "lab" ? "block" : "none";
+
+  if (mode === "daily") {
+    showHint = false;
+    savedShapeBeforeDeluxe = null;
+    document.getElementById("btnHint").textContent = "İpucu: Kapalı";
+    document.getElementById("dailyDateLabel").textContent = `Bugünün Tahtası (${getTodayKey()})`;
+    await resetGame();
+  } else if (mode === "lab") {
+    showHint = true;
+    document.getElementById("btnHint").textContent = "İpucu: Açık";
+    const raw = parseInt(document.getElementById("labStep").value || "0", 10);
+    stepCount = Number.isNaN(raw) ? 0 : Math.max(0, Math.min(24, raw));
+    syncShapePicker();
+    renderPiecePreview();
+    await updateEvalUI();
+  } else {
+    showHint = true;
+    document.getElementById("btnHint").textContent = "İpucu: Açık";
+    if (savedPlayState) {
+      board = savedPlayState.board;
+      cellColors = savedPlayState.cellColors;
+      currentShape = savedPlayState.currentShape;
+      savedShapeBeforeDeluxe = savedPlayState.savedShapeBeforeDeluxe;
+      stepCount = savedPlayState.stepCount;
+      savedPlayState = null;
+      renderPiecePreview();
+      await updateEvalUI();
+    } else {
+      await resetGame();
+    }
+  }
+}
+
+function nudgeStep(delta) {
+  const inp = document.getElementById("labStep");
+  const cur = parseInt(inp.value || "0", 10) || 0;
+  inp.value = String(Math.max(0, Math.min(24, cur + delta)));
+  onLabChange(true);
+}
+
+function onLabChange(forceWrite = false) {
+  const input = document.getElementById("labStep");
+  const raw = parseInt(input.value, 10);
+  if (Number.isNaN(raw)) {
+    stepCount = 0;
+    if (forceWrite) input.value = "0";
+  } else {
+    stepCount = Math.max(0, Math.min(24, raw));
+    if (forceWrite || raw < 0 || raw > 24) input.value = String(stepCount);
+  }
+  renderPiecePreview();
+  updateEvalUI();
+}
+
+async function init() {
+  buildBoardDOM();
+  buildShapePicker();
+  try {
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false;
+    session = await ort.InferenceSession.create("./yabby.onnx", { executionProviders: ["wasm"] });
+    await resetGame();
+  } catch (err) {
+    document.getElementById("recMain").textContent = "Model yüklenemedi";
+    console.error(err);
+  }
+}
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", init, { once: true });
+} else {
+  init();
+}
+</script>
+<script src="../../shared/events.js"></script>
+<script src="../../shared/solver-theme.js"></script>
+</body>
+</html>

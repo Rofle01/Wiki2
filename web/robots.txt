@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# LLM-friendly project & solver specification
+# See /llms.txt

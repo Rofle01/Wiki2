@@ -1,0 +1,18 @@
+# Python & virtual environment
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local archives & training checkpoints (reproducible via scripts)
+_archive/
+artifacts/
+
+# Large binary tablebases / calibration caches (exceed GitHub 100 MB limit;
+# regenerate via engines/balik/dp_solver/solve_dp.py and engines/okey/calibration.py)
+engines/balik/dp_solver/tablebase/*.npy
+engines/okey/*.npz
+*.pth
+*.pt
+*.ckpt
