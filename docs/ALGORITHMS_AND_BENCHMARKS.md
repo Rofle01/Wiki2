@@ -1,55 +1,55 @@
-# Algorithms, Cross-Examination Audit & Reproducible Benchmarks
+# Algorithms & Reproducible Benchmarks
 
-This document details the mathematical formulations behind all 6 **Wiki2** decision engines, the algorithmic cross-examination audit conducted prior to public release, and reproducible benchmark numbers.
+Mathematical formulations, solver architectures, ONNX checksums, and reproducible benchmark results for all 6 **Wiki2** engines.
+
+For the pre-release line-by-line audit and calibration history, see [AUDIT_LOG.md](AUDIT_LOG.md).
 
 ---
 
-## 1. Mathematical Formulations by Engine
+## 1. Engine Summaries (Problem / Approach / Result)
+
+### Fish Jigsaw (`balik` — `YABBY`)
+- **Problem:** Fill a 4x6 grid with randomly drawn polyominoes while maximizing chest openings per move (long-run farm) or single-board Gold L probability (`<= 10` moves).
+- **Approach:** Closed-form DAG Bellman DP over $2^{24} = 16{,}777{,}216$ bitmasks with True Dinkelbach renewal-reward optimization ($\rho^* = E[R]/E[T] = 0.1350808$), compressed into a 2D Conv ResNet ONNX model (`yabby.onnx`, 681.8 KB) with 180° rotational Test-Time Augmentation (TTA).
+- **Result:** Exact analytical optimum is $15.5677$ moves, $19.16\%$ Gold L, and $135.08$ openings/1k chests. `yabby.onnx` achieves $15.69$ moves, $18.45\%$ Gold L, and $133.27$ openings/1k chests over 2,000 games (`seed=42`).
+
+### Okey Card (`okey` — `YANCI`)
+- **Problem:** Score runs and sets from a 24-card deck (3 colors × 8 values) under unknown future draws, targeting `Gold` ($\ge 400$), `Silver+` ($\ge 300$), or maximum expected score.
+- **Approach:** $S_3$ color-permutation-invariant ConvNet (`yabby_okey.onnx`, 1,740.7 KB) predicting remaining expected score and 56-threshold survival CDF $(E_{\text{rem}}, P(\ge 10k)_{k=1}^{56})$, paired with Exact Endgame DP for $u \le 6$ (fast) or $u \le 7$ (deep) and 1-ply CRN Expectimax in `okey.worker.js`.
+- **Result:** Hybrid Deep reaches $12.60\%$ Gold (`p_gold`), $78.55\%$ Silver+ (`p_silver`), and $326.45$ avg score (`e_rem`) over 2,000 games (`seed=42`), up from $12.35\%$ / $77.05\%$ / $324.08$ for pure 0-ply.
+
+### Catch the King (`krali-yakala` — `YARGI`)
+- **Problem:** Reveal a hidden 5×5 board (containing `1..5` and the King `K`) using sequential 5-card hands while avoiding traps (`5` adjacent to `5`) and maximizing bingo/King points.
+- **Approach:** Exact joint `(is5, has_flash)` Bayesian belief over $\binom{25}{3} = 2{,}300$ five-card triples, exact Shannon entropy information gain, exact 1D Knapsack DP for Hand-5 optimal stopping (including trapped-King reveal), and Non-Peeking CRN Rollouts in `krali-yakala.worker.js` (`engine.js`, 29 weights 1:1 with `best_weights.json`).
+- **Result:** Deep `p_gold` scores $47.05\%$ Gold ($\ge 550$) and $525.64$ avg; Deep `max_score` reaches $527.44$ avg (`N=2,000`, `seed=42`). Fast mode runs in $<1\text{ ms/move}$ at $42.4\%$ Gold / $85.5\%$ Silver+ (`N=1,000`, `seed=2026`).
+
+### Seer Contest (`kahin` — `KÂHİN`)
+- **Problem:** Outscore the NPC in a 9-round hidden-card comparison game with partial card-color observations (Black/White) and target coin thresholds (`K=4..12`).
+- **Approach:** Factorized exact Bayesian belief over 323 canonical $(B, W)$ subsets (395,642 memo states), Exact Expectimax with score-difference clamping and target-coin pruning, and a precomputed 80-entry `opening_table.json` (`engine.js` + `kahin.worker.js`).
+- **Result:** Over 100,000 CRN games, NPC-starts averages $5.5872$ coins ($61.61\%$ win rate vs. $38.68\%$ random), and `target_coins K=5` reaches $69.61\%$ win rate. When the player starts, all 9 cards are mathematically equivalent by the Exchangeability Theorem (avg $4.5970$ coins).
+
+### Yutnori (`yutnori` — `YAZGI`)
+- **Problem:** Beat the PC opponent on the Yutnori board while hitting score targets (`Gold` $\ge 220$, `Silver` $\ge 150$) across dice-menu boosts, captures (Job-gi), stacking (Up-gi), and Back-do moves.
+- **Approach:** Layered GPU Bellman MDP solved over $190{,}474$ canonical board states ($\times 21 \times 31$) with extra-throw contraction fixed points, compressed into an MLP ONNX model (`yabby_yutnori.onnx`, 1,695.7 KB) paired with 1-step exact lookahead (`engine.js`, `prob_config.json` 1:1).
+- **Result:** Over 20,000 paired CRN games (`seed=20261214`), ONNX achieves $35.78\%$ Gold and $79.35\%$ Silver+ vs. Exact MDP $35.94\%$ / $79.44\%$ (a paired gap of $0.165\text{ pp}$ Gold and $0.085\text{ pp}$ Silver+).
+
+### Monster Trio (`canavar-uclusu` — `YANKI`)
+- **Problem:** Clear 9 face-down monster trios (27 cards) in as few turns as possible, targeting `Gold` ($\le 16$ turns) or `Silver` ($\le 24$ turns).
+- **Approach:** Exact canonical Bellman DP over 715 `(u, s1, s2, s3)` turn-start states and 6,159 intra-turn nodes (`engine.js`, zero learned weights).
+- **Result:** Analytical exact optimum is $15.9103$ turns, $85.19\%$ Gold, and $100.00\%$ Silver+. Verified over 50,000 CRN games at $85.21\%$ Gold, $100.00\%$ Silver+, and $15.9095$ turns (vs. $0.03\%$ Gold / $17.9725$ turns for naive memory).
+
+---
+
+## 2. Mathematical Formulations Summary
 
 | Engine | Bot | State Space | Core Method | Runtime Artifact |
 | :--- | :--- | :--- | :--- | :--- |
-| **Balık Yapbozu** (`balik`) | `YABBY` | $2^{24} = 16{,}777{,}216$ bitmasks | Closed-form DAG Bellman DP + True Dinkelbach renewal-reward ($\rho^* = E[R]/E[T]$) $\rightarrow$ 2D Conv ResNet distillation + 180° TTA | `yabby.onnx` (681.8 KB) |
-| **İmparatorluk Okeyi** (`okey`) | `YANCI` | 24 cards, $S_3$ color-canonical | $S_3$-invariant ConvNet outputting $(E_{\text{rem}}, P(\ge 10k)_{k=1}^{56})$ + Exact Endgame DP ($u \le 6/7$) + 1-ply CRN Expectimax | `yabby_okey.onnx` (1,740.7 KB) + `okey.worker.js` |
-| **Kralı Yakala** (`krali-yakala`) | `YARGI` | $\binom{25}{3} = 2{,}300$ five-card triples | Exact joint `(is5, has_flash)` Bayesian belief + exact Shannon entropy gain + exact 1D Knapsack DP (Hand 5) + Non-Peeking CRN Rollouts | `engine.js` + `krali-yakala.worker.js` (29 weights 1:1 with `best_weights.json`) |
-| **Kâhin Yarışması** (`kahin`) | `KÂHİN` | 323 canonical $(B, W)$ beliefs, 395,642 memo states | Factorized exact Bayesian belief + Exact Expectimax with score-difference clamping & target-coin pruning + 80-entry opening table | `engine.js` + `opening_table.json` + `kahin.worker.js` |
-| **Yutnori** (`yutnori`) | `YAZGI` | $190{,}474$ canonical board states $\times 21 \times 31$ | Layered GPU Bellman MDP with extra-throw contraction fixed points $\rightarrow$ distilled MLP value net + 1-step exact lookahead | `yabby_yutnori.onnx` (1,695.7 KB) + `engine.js` (`prob_config.json` 1:1) |
-| **Canavar Üçlüsü** (`canavar-uclusu`) | `YANKI` | 715 canonical `(u, s1, s2, s3)` turn-start states, 6,159 intra-turn nodes | Exact canonical Bellman DP solving `min_turns`, `gold` ($\le 16$), and `silver` ($\le 24$) in $< 0.7\text{ s}$ | `engine.js` (0 external weights) |
-
----
-
-## 2. Algorithmic Cross-Examination & Calibration Log
-
-Before public release, all 6 engines were cross-examined line-by-line across their mathematical formulations, Python reference code, and JavaScript/ONNX web implementations. The following discrepancies were identified and calibrated:
-
-### Fixed & Calibrated Issues
-1. **`krali-yakala` — Trapped-King Reveal Omission (`engines/krali_yakala/solver.py` & `web/events/krali-yakala/engine.js`):**
-   - *Finding:* During Hand-5 risky cell evaluation when the King is unknown, hitting a trap burns the `5` card **but still reveals the cell's value**. If the revealed cell is the King (`p_val_trap[u][KING_VAL]`), Hand `K` immediately captures it for `+100 + bingo(u)`. Both Python and JS previously fell through to an un-updated King guess.
-   - *Fix:* Split the `p_trap` branch into `p_k_trap` (guaranteed King capture) and `p_trap - p_k_trap` identically in both Python and JS.
-2. **`krali-yakala` — Singleton Belief Filter Edge Case (`engines/krali_yakala/rules.py`):**
-   - *Finding:* `ExactBeliefEngine.filter_indices_step` returned early when `candidate_indices.size <= 1`, skipping validation of an inconsistent observation on a singleton belief.
-   - *Fix:* Guard changed to `candidate_indices.size == 0`.
-3. **`canavar-uclusu` — Silver DP Bellman Inconsistency & Benchmark Clamp (`engines/canavar_uclusu/solver.py`, `benchmark.py`):**
-   - *Finding:* `_solve_silver` overwrote `cur[sid][1]` with `v_gold[t][sid][0]` for every `t <= 16` instead of only setting the `t == 16` boundary, and `make_dp_policy` clamped `silver` `turns_used` at `GOLD_MAX_TURNS + 1` (17) instead of `SILVER_MAX_TURNS + 1` (25).
-   - *Fix:* Restricted boundary injection strictly to `t == GOLD_MAX_TURNS` and fixed the `silver` turn clamp.
-4. **`canavar-uclusu` — Web UI `min_turns` Gold Display & Keyboard Guard (`web/events/canavar-uclusu/engine.js`, `index.html`):**
-   - *Finding:* `min_turns` mode always returned `0.0%` Gold probability to the UI, and pressing keys `1–9` in Solver mode bypassed `remainingUnknown > 0` checks (capable of triggering `Invalid counts`).
-   - *Fix:* Exposed real `vGoldP` in `_turnStartVal` (without altering `min_turns` ordering) and added `remainingUnknown > 0` guard in `onPaletteSelect`.
-5. **`balik` — Transitive Tie-Break Drift & CPU Safety (`web/events/balik/index.html`, `engines/balik/dp_solver/solve_dp.py`, `train_distill.py`):**
-   - *Finding:* JS used a single-pass tie-break that mutated `bestScore` downward on ties (allowing transitive drift), `solve_dp.py` called `torch.cuda.synchronize()` unconditionally on CPU, and `train_distill.py` lacked fixed random seeds.
-   - *Fix:* Aligned JS to the exact two-pass global-max tie-break used in Python, guarded all CUDA calls, parameterized `v_d0_t24_gpu`, and added deterministic seeding (`seed=42`).
-6. **`okey` — Non-Deterministic Benchmark Seed & Broken Artifact Paths (`engines/okey/benchmark_hybrid.py`):**
-   - *Finding:* `4200 + hash(objective) % 1000` varied across Python processes due to `PYTHONHASHSEED`, and default model paths pointed to pre-refactor `engines/okey/`.
-   - *Fix:* Replaced `hash(objective)` with fixed `OBJECTIVE_SEED_OFFSETS` and wired CLI/default paths to `web/events/okey/yabby_okey.onnx` and `artifacts/okey/`.
-7. **`kahin` — Main-Thread Freeze on `target_11`/`target_12` & Unreachable `1/2/3` Shortcuts (`web/events/kahin/index.html`):**
-   - *Finding:* `shouldUseWorker` assumed any `r >= 8` query hit `opening_table.json`, even though `opening_table.json` only stores `target_ks = 4..10`; selecting `target_11`/`target_12` ran depth-9 Expectimax synchronously on the UI thread. Also, the `0–8` card keydown handler swallowed `1/2/3` before the `W/D/L` outcome handler.
-   - *Fix:* Verified table key presence before bypassing the Web Worker, prioritized `1/2/3` outcome keys when awaiting a round result, fixed the `/18` max-coin progress bar scale, and anchored `benchmark.py` output to repo root.
-8. **`yutnori` — Shared-Destination Click Overwrite & Per-Game CRN Isolation (`web/events/yutnori/index.html`, `engines/yutnori/benchmark.py`, `onnx_eval.py`):**
-   - *Finding:* When two pieces shared a destination square, the second piece overwrote `dNode.onclick` even if the first piece was `bestAct`. In Python CRN benchmarks, extending a shared `rng` stream past 120 draws shifted subsequent games.
-   - *Fix:* Prioritized `bestAct` when binding shared destination squares, switched to independent per-game `default_rng(seed + g_idx)` streams, and aligned single-action ONNX value reporting with JS.
-
-### Documented Modeling Simplifications (Intentional)
-- **`yutnori` Markovian Back-do & PC Heuristic Table:** `NEXT_POS` maps Back-do from junction `22 -> 21` and `15 -> 14` (stateless Markov reduction), and `_DIST_TO_FINISH` in `pc_ai.py` / `engine.js` is intentionally kept 1:1 frozen with the distilled `yabby_yutnori.onnx` training distribution.
-- **`balik` Deluxe (`d=1`) Layer:** `solve_dp.py` solves the exact `d=1` Deluxe timing layer (`V_renewal_deluxe`), while the lightweight 681 KB `yabby.onnx` distills the `d=0` core policy (Deluxe placement transitions to `d=0` cleanly).
+| **Fish Jigsaw** (`balik`) | `YABBY` | $2^{24} = 16{,}777{,}216$ bitmasks | Closed-form DAG Bellman DP + True Dinkelbach renewal-reward ($\rho^* = E[R]/E[T]$) $\rightarrow$ 2D Conv ResNet + 180° TTA | `yabby.onnx` (681.8 KB) |
+| **Okey Card** (`okey`) | `YANCI` | 24 cards, $S_3$ color-canonical | $S_3$-invariant ConvNet outputting $(E_{\text{rem}}, P(\ge 10k)_{k=1}^{56})$ + Exact Endgame DP ($u \le 6/7$) + 1-ply CRN Expectimax | `yabby_okey.onnx` (1,740.7 KB) + `okey.worker.js` |
+| **Catch the King** (`krali-yakala`) | `YARGI` | $\binom{25}{3} = 2{,}300$ five-card triples | Exact joint `(is5, has_flash)` Bayesian belief + exact Shannon entropy gain + exact 1D Knapsack DP (Hand 5) + Non-Peeking CRN Rollouts | `engine.js` + `krali-yakala.worker.js` (29 weights 1:1 with `best_weights.json`) |
+| **Seer Contest** (`kahin`) | `KÂHİN` | 323 canonical $(B, W)$ beliefs, 395,642 memo states | Factorized exact Bayesian belief + Exact Expectimax with score-difference clamping & target-coin pruning + 80-entry opening table | `engine.js` + `opening_table.json` + `kahin.worker.js` |
+| **Yutnori** (`yutnori`) | `YAZGI` | $190{,}474$ canonical board states $\times 21 \times 31$ | Layered GPU Bellman MDP with extra-throw contraction fixed points $\rightarrow$ MLP value net + 1-step exact lookahead | `yabby_yutnori.onnx` (1,695.7 KB) + `engine.js` (`prob_config.json` 1:1) |
+| **Monster Trio** (`canavar-uclusu`) | `YANKI` | 715 canonical `(u, s1, s2, s3)` turn-start states, 6,159 intra-turn nodes | Exact canonical Bellman DP solving `min_turns`, `gold` ($\le 16$), and `silver` ($\le 24$) in $< 0.7\text{ s}$ | `engine.js` (0 external weights) |
 
 ---
 
@@ -65,14 +65,14 @@ python scripts/run_benchmarks.py --mode quick
 
 | Engine | Bot | Seed | Games | Primary Metric (Measured $\pm \text{SE}$) | Exact Analytical / Reference |
 | :--- | :--- | :--- | ---: | :--- | :--- |
-| **Balık Yapbozu** | `YABBY` | `42` | 300 | **14.96 ± 0.33** moves · **18.0 ± 2.2%** Gold L · **141.7 ± 4.6** op/1k | $15.57$ moves · $19.16\%$ Gold L · $135.08$ op/1k¹ |
-| **İmparatorluk Okeyi** | `YANCI` | `42` | 100 | `p_silver`: **77.0 ± 4.2%** Silver+ · `p_gold`: **11.0 ± 3.1%** Gold | Hybrid Fast (`u<=6` Exact DP) |
-| **Kralı Yakala** | `YARGI` | `2026` | 1,000 | `p_gold`: **42.4 ± 1.6%** Gold · **515.9 ± 3.5** avg · **85.5 ± 1.1%** Silver+ | Post-Trapped-K fix (Fast mode) |
-| **Kâhin Yarışması** | `KÂHİN` | `0..499` | 1,000 | NPC-starts: **5.592** coins (**60.8 ± 2.2%** win) · Combined: **5.078** | Exact root: **5.5884** (NPC) / **4.5970** (Player) |
+| **Fish Jigsaw** | `YABBY` | `42` | 300 | **14.96 ± 0.33** moves · **18.0 ± 2.2%** Gold L · **141.7 ± 4.6** op/1k | $15.57$ moves · $19.16\%$ Gold L · $135.08$ op/1k¹ |
+| **Okey Card** | `YANCI` | `42` | 100 | `p_silver`: **77.0 ± 4.2%** Silver+ · `p_gold`: **11.0 ± 3.1%** Gold | Hybrid Fast (`u<=6` Exact DP) |
+| **Catch the King** | `YARGI` | `2026` | 1,000 | `p_gold`: **42.4 ± 1.6%** Gold · **515.9 ± 3.5** avg · **85.5 ± 1.1%** Silver+ | Post-Trapped-K fix (Fast mode) |
+| **Seer Contest** | `KÂHİN` | `0..499` | 1,000 | NPC-starts: **5.592** coins (**60.8 ± 2.2%** win) · Combined: **5.078** | Exact root: **5.5884** (NPC) / **4.5970** (Player) |
 | **Yutnori** | `YAZGI` | `20261214` | 400 | `onnx_gold`: **34.0 ± 2.4%** Gold · `onnx_silver`: **78.5 ± 2.1%** Silver+ | Exact MDP root: **36.35%** Gold / **79.30%** Silver+ |
-| **Canavar Üçlüsü** | `YANKI` | `0..999` | 1,000 | **85.3 ± 1.1%** Gold · **100.0%** Silver+ · **15.921** turns | Exact DP: **85.19%** Gold · **100.0%** Silver+ · **15.910** |
+| **Monster Trio** | `YANKI` | `0..999` | 1,000 | **85.3 ± 1.1%** Gold · **100.0%** Silver+ · **15.921** turns | Exact DP: **85.19%** Gold · **100.0%** Silver+ · **15.910** |
 
-¹ *Balık Yapbozu N=300 note:* `scripts/run_benchmarks.py` averages **all** 300 completed boards (including the 6% exceeding 24 moves — no survivor bias). Because board completion moves have a heavy right tail ($\sigma \approx 5.65$), the 300-game sample (`14.963 ± 0.326`, 95% CI `[14.32, 15.60]`) sits at $z = -1.85$ relative to the exact analytical mean (`15.568`) and the 2,000-game ONNX+TTA mean (`15.69`) purely from finite-sample variance.
+¹ *Fish Jigsaw N=300 note:* `scripts/run_benchmarks.py` averages **all** 300 completed boards (including the 6% exceeding 24 moves — no survivor bias). Because board completion moves have a heavy right tail ($\sigma \approx 5.65$), the 300-game sample (`14.963 ± 0.326`, 95% CI `[14.32, 15.60]`) sits at $z = -1.85$ relative to the exact analytical mean (`15.568`) and the 2,000-game ONNX+TTA mean (`15.69`) purely from finite-sample variance.
 
 ### B. Published ONNX Model Checksums (SHA-256) & Regeneration Compute Budget
 
@@ -88,11 +88,11 @@ Large-sample evaluation reports can be regenerated locally via `python scripts/r
 
 | Engine | Sample Size | Seed | Key Result | Paired Reference / Baseline |
 | :--- | ---: | :--- | :--- | :--- |
-| **Balık Yapbozu** (`YABBY`) | 2,000 | `42` | ONNX+TTA: **15.69** moves, **18.45%** Gold L, **133.27** op/1k | Exact DP uint16: **15.67** moves, **133.73** op/1k |
-| **İmparatorluk Okeyi** (`YANCI`) | 2,000 | `42` | Hybrid Deep: **12.60%** Gold (`p_gold`), **78.55%** Silver+ (`p_silver`), **326.45** avg (`e_rem`) | Pure 0-Ply: **12.35%** Gold, **77.05%** Silver+, **324.08** avg |
-| **Kralı Yakala** (`YARGI`) | 20,000 (Fast) / 2,000 (Deep) | `2026` / `42` | Deep `p_gold`: **47.05%** Gold, **525.64** avg · Deep `max_score`: **527.44** avg | Market Ref: **44.8%** Gold, **525.0** avg |
-| **Kâhin Yarışması** (`KÂHİN`) | 100,000 CRN | `0..49999` | NPC-starts: **5.5872** coins (**61.61%** win); `K=5`: **69.61%** win | Random: **4.6011** coins (**38.68%** win) |
+| **Fish Jigsaw** (`YABBY`) | 2,000 | `42` | ONNX+TTA: **15.69** moves, **18.45%** Gold L, **133.27** op/1k | Exact DP uint16: **15.67** moves, **133.73** op/1k |
+| **Okey Card** (`YANCI`) | 2,000 | `42` | Hybrid Deep: **12.60%** Gold (`p_gold`), **78.55%** Silver+ (`p_silver`), **326.45** avg (`e_rem`) | Pure 0-Ply: **12.35%** Gold, **77.05%** Silver+, **324.08** avg |
+| **Catch the King** (`YARGI`) | 20,000 (Fast) / 2,000 (Deep) | `2026` / `42` | Deep `p_gold`: **47.05%** Gold, **525.64** avg · Deep `max_score`: **527.44** avg | Market Ref: **44.8%** Gold, **525.0** avg |
+| **Seer Contest** (`KÂHİN`) | 100,000 CRN | `0..49999` | NPC-starts: **5.5872** coins (**61.61%** win); `K=5`: **69.61%** win | Random: **4.6011** coins (**38.68%** win) |
 | **Yutnori** (`YAZGI`) | 20,000 CRN | `20261214` | ONNX: **35.78%** Gold, **79.35%** Silver+ *(paired CRN gap: **0.165 pp** Gold / **0.085 pp** Silver+)*² | Paired Exact MDP (20k CRN): **35.94%** Gold, **79.44%** Silver+ · Heuristic Basic (50k): **10.09%** Gold, **52.87%** Silver+ |
-| **Canavar Üçlüsü** (`YANKI`) | 50,000 CRN | `0..49999` | Exact DP: **85.21%** Gold, **100.00%** Silver+, **15.9095** turns | Naive Memory: **0.03%** Gold, **17.9725** turns |
+| **Monster Trio** (`YANKI`) | 50,000 CRN | `0..49999` | Exact DP: **85.21%** Gold, **100.00%** Silver+, **15.9095** turns | Naive Memory: **0.03%** Gold, **17.9725** turns |
 
 ² *Yutnori analytical root vs. paired 20k CRN:* The analytical Exact Bellman MDP root values are **36.35%** Gold and **79.30%** Silver+ (50k CRN Exact MDP: **36.11%** Gold, **79.28%** Silver+). On the paired 20,000-game CRN run (`seed=20261214`, identical roll trajectories), Exact MDP achieves **35.94%** Gold (`± 0.34%` SE) vs. ONNX **35.78%** (`0.35775`) — an exact paired distillation gap of **0.165 pp** (Gold) and **0.085 pp** (`79.435% - 79.350%`, Silver+). Comparing `35.78%` directly against the analytical expectation `36.35%` (`0.57 pp`) mixes finite-sample noise with distillation error.

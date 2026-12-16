@@ -37,7 +37,8 @@
 ## Key Repository Files
 - `README.md` — Project overview, usage guide (Player / Developer / Contributor), and benchmark summary.
 - `AGENTS.md` — Architectural constitution, Solver Contract, and 6-step procedure for adding new event solvers.
-- `docs/ALGORITHMS_AND_BENCHMARKS.md` — Full mathematical formulations, cross-examination audit log, and reproducible benchmark tables.
+- `docs/ALGORITHMS_AND_BENCHMARKS.md` — Full mathematical formulations and reproducible benchmark tables.
+- `docs/AUDIT_LOG.md` — Pre-release line-by-line cross-examination audit and calibration log.
 - `scripts/run_benchmarks.py` — One-command deterministic benchmark runner across all 6 engines (`benchmarks/reproducible_summary.json`).
 - `scripts/validate_site.py` — Static manifest, asset, header, and Python-JS 1:1 sync validator.
 - `scripts/serve_local.py` — Local static preview server for `web/`.
