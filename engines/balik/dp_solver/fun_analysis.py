@@ -1,11 +1,10 @@
 import os
 import sys
-import json
 import numpy as np
 import torch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
-from engines.balik.shapes import SHAPE_NAMES, BOARD_ROWS, BOARD_COLS, BOARD_SIZE, NUM_SHAPES
+from engines.balik.shapes import SHAPE_NAMES, NUM_SHAPES
 from engines.balik.dp_solver.solve_dp import FULL_BOARD, QUANT_RANGES, dequantize_u16, build_placement_masks
 from engines.balik.overlay.engine import BalikStockfishEngine
 
@@ -16,7 +15,6 @@ def main():
     e_dp = BalikStockfishEngine(prefer_exact_dp=True, objective="renewal")
     E_u16 = e_dp.E_u16
     V_ren = e_dp.V_ren_u16
-    P_gold = e_dp.P_u16
 
     print("=" * 72)
     print("ANALIZ 1: ILK HAMLEDE EN SANSLI VE EN LANETLI TAS + EN BUYUK HATA")

@@ -1,0 +1,40 @@
+[project]
+name = "wiki2"
+version = "1.0.0"
+description = "100% client-side, zero-backend decision engines for 6 Metin2 minigames (Exact DP, Exact Bayes, Expectimax, and distilled ONNX models)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26.0",
+    "onnxruntime>=1.18.0",
+]
+
+[project.optional-dependencies]
+eval = [
+    "numpy>=1.26.0",
+    "onnxruntime>=1.18.0",
+]
+train = [
+    "torch>=2.2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "ruff==0.17.*",
+    "torch>=2.2.0",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+exclude = ["_archive", "artifacts", "venv", ".git"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = [
+    "E402", # intentional sys.path setup before local engine imports
+    "E501", # allow descriptive formulas/tables in comments and strings
+    "E701", # compact one-liners in dense numerical kernels
+    "E702", # compact statements in numerical kernels
+    "E741", # mathematical variable names (l, I, O) in DP/Bayes formulas
+]

@@ -36,4 +36,4 @@ If you fork, redistribute, or build commercial/derivative projects from this rep
 ## 3. Third-Party Open-Source Libraries
 
 - **Browser runtime (CDN):** `onnxruntime-web@1.19.2` (MIT License, Microsoft)
-- **Python dependencies (`requirements.txt`):** `numpy`, `onnxruntime`, `pytest`, `opencv-python-headless`, `mss`, `torch` — each governed by its respective upstream license.
+- **Python dependencies (`requirements.txt`):** `numpy`, `onnxruntime`, `pytest`, `torch` — each governed by its respective upstream license.

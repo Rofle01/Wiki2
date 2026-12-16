@@ -60,7 +60,7 @@ def rot180_bitmask_np(boards_u32):
 def get_shape_masks(device="cpu"):
     """
     Tüm şekillerin tüm hücrelere yerleştirilmesi durumundaki maskelerini önceden hesaplar.
-    
+
     Dönüş değerleri:
     - shape_masks: (6, 24, 24) boyutunda tensor.
       shape_masks[s, i] -> s şeklinin i indeksine yerleştirildiğinde tahtada kapladığı alan.
@@ -69,28 +69,28 @@ def get_shape_masks(device="cpu"):
     """
     shape_masks = torch.zeros((NUM_SHAPES, BOARD_SIZE, BOARD_SIZE), dtype=torch.int32, device=device)
     valid_actions = torch.zeros((NUM_SHAPES, BOARD_SIZE), dtype=torch.bool, device=device)
-    
+
     for s_idx, shape in enumerate(SHAPES_DEFS):
         for i in range(BOARD_SIZE):
             y_base = i // BOARD_COLS
             x_base = i % BOARD_COLS
-            
+
             is_valid = True
             mask = torch.zeros(BOARD_SIZE, dtype=torch.int32, device=device)
-            
+
             for (dy, dx) in shape:
                 y = y_base + dy
                 x = x_base + dx
-                
+
                 if y >= BOARD_ROWS or x >= BOARD_COLS or y < 0 or x < 0:
                     is_valid = False
                     break
-                
+
                 idx = y * BOARD_COLS + x
                 mask[idx] = 1
-                
+
             if is_valid:
                 valid_actions[s_idx, i] = True
                 shape_masks[s_idx, i] = mask
-                
+
     return shape_masks, valid_actions

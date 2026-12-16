@@ -7,8 +7,7 @@ import torch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 from engines.balik.shapes import (
-    SHAPES_DEFS, ALL_SHAPES_DEFS, SHAPE_NAMES,
-    BOARD_ROWS, BOARD_COLS, BOARD_SIZE, NUM_SHAPES, DELUXE_SHAPE_ID
+    SHAPES_DEFS, ALL_SHAPES_DEFS, BOARD_ROWS, BOARD_COLS, BOARD_SIZE, NUM_SHAPES, DELUXE_SHAPE_ID
 )
 
 N_STATES = 1 << BOARD_SIZE          # 16,777,216

@@ -1,6 +1,5 @@
 import json
 import math
-from pathlib import Path
 
 from scripts.validate_site import (
     PROJECT_ROOT,

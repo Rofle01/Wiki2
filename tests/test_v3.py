@@ -1,14 +1,12 @@
 import os
 import sys
 import numpy as np
-import cv2
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from engines.balik.shapes import rot180_bitmask_np
 from engines.balik.dp_solver.solve_dp import FULL_BOARD, QUANT_RANGES, dequantize_u16
 from engines.balik.overlay.engine import BalikStockfishEngine, GameReviewTracker
-from engines.balik.overlay.vision import PassiveScreenReader
 
 
 def test_180_degree_symmetry_invariance():
@@ -68,32 +66,3 @@ def test_deluxe_timing_empty_and_endgame():
     assert res_end["best_action"] == 0
     assert res_end["decision"] == "SIMDI BAS"
     assert res_end["marginal_gain"] > 0.1, f"Expected large positive gain on 1-move-to-Gold-L board, got {res_end}"
-
-
-def test_vision_1x1_vs_2x2_separation():
-    """Synthetic preview box with LAB background calibration separates empty, 1x1, and 2x2 cleanly."""
-    vr = PassiveScreenReader()
-    vr.sprite_templates = {}  # Force Delta-E + scale fallback test
-    vr.board_rect = (0, 0, 192, 128)  # cell_w=32, cell_h=32
-    vr.shape_rect = (0, 0, 96, 96)
-
-    # Calibrate dark-gray empty preview box background
-    bg_img = np.full((96, 96, 3), (30, 32, 36), dtype=np.uint8)
-    bg_lab = cv2.cvtColor(bg_img, cv2.COLOR_BGR2LAB).astype(np.float32)
-    vr.shape_bg_lab = [float(v) for v in bg_lab.mean(axis=(0, 1))]
-
-    # Empty box -> None
-    vr.grab_region = lambda rect: bg_img
-    assert vr.read_incoming_shape() is None
-
-    # 1x1 block (32x32 px) -> shape_id 0 (even with identical neutral bright color, scale separates it!)
-    img_1x1 = bg_img.copy()
-    img_1x1[32:64, 32:64] = (200, 200, 200)
-    vr.grab_region = lambda rect: img_1x1
-    assert vr.read_incoming_shape() == 0
-
-    # 2x2 block (64x64 px) -> shape_id 1 (even with identical neutral bright color!)
-    img_2x2 = bg_img.copy()
-    img_2x2[16:80, 16:80] = (200, 200, 200)
-    vr.grab_region = lambda rect: img_2x2
-    assert vr.read_incoming_shape() == 1

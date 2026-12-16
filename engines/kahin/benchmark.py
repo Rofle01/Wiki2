@@ -15,7 +15,6 @@ from .belief import (
     initial_black_belief,
     initial_white_belief,
     remaining_count,
-    update_color_belief,
 )
 from .rules import (
     STARTER_NPC,

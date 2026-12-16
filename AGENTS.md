@@ -1,6 +1,6 @@
 # AGENTS.md — Wiki2 // 倚天2 Mimari Anayasası
 
-Bu belge, `M2- BALIK OYUNU` (**Wiki2** — Metin2 Etkinlik Karar Motorları) deposunda çalışan tüm yapay zekâ kodlama ajanları ve geliştiriciler için bağlayıcı mimari kuralları, sözleşmeleri ve yeni etkinlik ekleme prosedürünü tanımlar.
+Bu belge, `Wiki2` (Metin2 Etkinlik Karar Motorları) deposunda çalışan tüm yapay zekâ kodlama ajanları ve geliştiriciler için bağlayıcı mimari kuralları, sözleşmeleri ve yeni etkinlik ekleme prosedürünü tanımlar.
 
 ---
 
@@ -18,7 +18,7 @@ Bu belge, `M2- BALIK OYUNU` (**Wiki2** — Metin2 Etkinlik Karar Motorları) dep
 ## 2. Klasör Sahipliği & İzolasyon Kuralları
 
 ```text
-M2- BALIK OYUNU/
+Wiki2/
 ├── AGENTS.md                   # Mimari anayasa & yeni event playbook'u
 ├── engines/<slug>/             # 1 bağımsız Python klasörü = 1 etkinlik motoru
 ├── web/                        # TEK Cloudflare Pages yayın kökü
@@ -97,21 +97,26 @@ Her `web/events/<slug>/index.html` dosyası aşağıdaki sözleşmeye uymak zoru
 
 ## 5. Zorunlu Çıkış Kapısı (Definition of Done)
 
-Bir görev ancak aşağıdaki 3 kapının tamamı temiz geçildiğinde tamamlanmış sayılır:
+Bir görev ancak aşağıdaki kapıların tamamı temiz geçildiğinde tamamlanmış sayılır (sanal ortam etkinleştirildikten sonra: Linux/macOS `source .venv/bin/activate`, Windows `.\venv\Scripts\Activate.ps1`):
 
-1. **Test Paketi:**
-   ```powershell
-   .\venv\Scripts\python.exe -m pytest -q
-   ```
-   → %100 PASSED (tüm etkinlik testleri + `tests/test_site_integrity.py`)
-2. **Statik Site & Senkron Doğrulayıcı:**
-   ```powershell
-   .\venv\Scripts\python.exe scripts/validate_site.py
+1. **Linter (Ruff):**
+   ```bash
+   ruff check engines scripts tests
    ```
    → `0 hata` (exit code `0`)
-3. **Canlı Tarayıcı QA:**
-   ```powershell
-   .\venv\Scripts\python.exe scripts/serve_local.py --no-browser
+2. **Test Paketi (Birim + Site Bütünlüğü + Node.js ↔ Python Parite):**
+   ```bash
+   pytest -q
+   ```
+   → %100 PASSED (tüm etkinlik testleri + `tests/test_site_integrity.py` + `tests/test_js_python_parity.py`)
+3. **Statik Site & Senkron Doğrulayıcı:**
+   ```bash
+   python scripts/validate_site.py
+   ```
+   → `0 hata` (exit code `0`)
+4. **Canlı Tarayıcı QA:**
+   ```bash
+   python scripts/serve_local.py --no-browser
    ```
    → `/` ve etkilenen `/events/<slug>/` sayfalarında **0 konsol hatası**, **0 HTTP 404**.
 

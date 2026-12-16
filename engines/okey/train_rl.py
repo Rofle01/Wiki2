@@ -27,7 +27,6 @@ import copy
 import json
 import math
 import os
-import shutil
 import time
 from typing import Dict, Tuple
 
@@ -41,7 +40,6 @@ from engines.okey.model import (
     NUM_THRESHOLDS,
     OUTPUT_DIM,
     OkeyS3ValueNetV2,
-    OkeyS3ValueNetV3,
     build_model,
     export_onnx_v2,
 )

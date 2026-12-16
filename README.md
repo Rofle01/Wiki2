@@ -1,120 +1,150 @@
-# Wiki2 — 倚天2 | Metin2 Etkinlik Karar Motorları
+# Wiki2 — Metin2 Event Decision Engines
 
-> **%100 istemci-taraflı, sıfır-sunuculu, matematiksel olarak doğrulanmış 6 Metin2 etkinlik karar motoru.**
-> Exact Dynamic Programming, Kesin Bayes İnanç Takibi, Expectimax ve damıtılmış ONNX değer ağları doğrudan tarayıcıda (WebAssembly + Web Worker) çalışır.
+**English** | [Türkçe](README.tr.md)
 
-- **Sıfır Backend & Sıfır Telemetri:** Tüm hesaplama kullanıcının tarayıcısında gerçekleşir; sunucuya veri gitmez.
-- **Temiz & Oyun-Dışı Yardımcı:** Oyun istemcisine dokunmaz, bellek okumaz, otomatik tıklama/makro içermez. Yalnızca kullanıcının girdiği oyun durumuna göre matematiksel olarak optimal hamleyi hesaplar.
-- **Python ↔ Web 1:1 Doğrulama:** Her web çözücüsü (`web/events/<slug>/`), bağımsız bir Python referans motoru (`engines/<slug>/`), birim testleri (`tests/`) ve sabit seed'li tekrarlanabilir benchmark'lar (`scripts/run_benchmarks.py`) ile doğrulanır.
+[![CI](https://github.com/Rofle01/Wiki2/actions/workflows/ci.yml/badge.svg)](https://github.com/Rofle01/Wiki2/actions/workflows/ci.yml)
+[![License: MIT (Code & Models)](https://img.shields.io/badge/License-MIT%20(Code%20%26%20Models)-blue.svg)](LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-ef4444.svg)](https://yabby-2uh.pages.dev)
+
+> **100% client-side, zero-backend decision engines for 6 Metin2 minigames.**
+> Exact Dynamic Programming, Exact Bayesian belief tracking, Expectimax, and distilled ONNX neural value networks running locally in the browser via WebAssembly and Web Workers.
+
+**[▶ Open Live Demo](https://yabby-2uh.pages.dev)** · [Algorithms & Benchmarks](docs/ALGORITHMS_AND_BENCHMARKS.md) · [Changelog](CHANGELOG.md) · [License Scope & Notices](THIRD_PARTY_NOTICES.md)
+
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Wiki2 landing showcase" width="49%" />
+  <img src="docs/screenshots/solver-balik.png" alt="Balik Yapbozu ONNX live solver" width="49%" />
+</p>
 
 ---
 
-## 6 Aktif Motor & Tekrarlanabilir Sonuçlar
+## Core Design Principles
 
-| Etkinlik | Bot | Algoritma | Web Boyutu | Büyük Ölçekli Benchmark | Tekrarlanabilir Hızlı Doğrulama (`scripts/run_benchmarks.py`) |
+- **Zero Backend & Zero Telemetry:** Every calculation runs locally in the user's browser; no game states or user inputs ever leave the client.
+- **Read-Only, Out-of-Client Helper:** Does not hook into the game process, read memory, or send automated clicks/macros. Players enter or mirror the board state manually and receive optimal move recommendations.
+- **Clear Separation of Exact vs. Approximate Solvers:**
+  - **Exact Solvers** (*Canavar Üçlüsü*, *Kâhin Yarışması*, and *Kralı Yakala* belief/endgame layers) compute exact Bellman DP / exact Bayesian posteriors with zero learned weights.
+  - **Distilled Neural Approximations** (*Balık Yapbozu*, *İmparatorluk Okeyi*, *Yutnori*) compress large GPU DP/RL value tables into `< 1.8 MB` ONNX models, paired with exact endgame DP or 1-step exact lookahead and evaluated empirically via Common Random Numbers (CRN).
+- **Verified Python ↔ Browser Runtime Parity:** CI executes both the Python reference engines and the production browser JS scripts (`web/events/*/engine.js`) via Node.js (`tests/test_js_python_parity.py`) alongside ONNX/manifest integrity checks.
+
+---
+
+## 6 Active Engines & Reproducible Benchmarks
+
+| Event | Engine | Method (Exact vs. Distilled) | Web Footprint | Large-Sample CRN Benchmark | Quick Reproducible Check (`± SE`, `scripts/run_benchmarks.py --mode quick`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Balık Yapbozu** (`balik`) | `YABBY` | $2^{24}$ Exact GPU DP + True Dinkelbach ($\rho^* = 0.1350808$) $\rightarrow$ ConvResNet ONNX + 180° TTA | 681.8 KB ONNX | **15.69** hamle · **18.45%** Altın B · **133.27** açılış/1000 sandık *(2k oyun, seed=42)* | 300 oyun: **14.96** hamle · **1.34 ms/hamle** |
-| **İmparatorluk Okeyi** (`okey`) | `YANCI` | $S_3$ renk-kanonik ConvNet + Exact Endgame DP ($u \le 6/7$) + 1-Ply CRN Expectimax | 1.74 MB ONNX | Deep: **12.60%** Altın ($\ge 400$) · **78.55%** Gümüş+ ($\ge 300$) · **326.45** ort. *(2k oyun, seed=42)* | 100 oyun (Fast): **77.0%** Gümüş+ · **5.40 ms/hamle** |
-| **Kralı Yakala** (`krali-yakala`) | `YARGI` | $\binom{25}{3}=2{,}300$ üçlü kesin Bayes + Shannon Entropi + Hand-5 1D Knapsack DP + CRN Rollout | Saf JS + Worker | Deep `p_gold`: **47.05%** Altın ($\ge 550$), **525.64** ort. · Deep `max`: **527.44** ort. *(2k oyun, seed=42)* | 1k oyun (Fast): **42.4%** Altın · **0.16 ms/hamle** |
-| **Kâhin Yarışması** (`kahin`) | `KÂHİN` | 323 kanonik inanç faktörizasyonu + Exact Expectimax + 80 kayıtlı açılış tablosu | Saf JS + 1 KB JSON | NPC başlarken: **5.587** jeton (**61.61%** galibiyet) · `K=5`: **69.61%** galibiyet *(100k CRN oyun)* | 1k oyun: **5.592** jeton (NPC) · **5.078** karma |
-| **Yutnori** (`yutnori`) | `YAZGI` | 190.474 durumlu Katmanlı Bellman MDP $\rightarrow$ damıtılmış ONNX + 1-adım kesin ileri bakış | 1.70 MB ONNX | ONNX: **35.78%** Altın · **79.35%** Gümüş+ *(Exact MDP'den sapma $\le 0.16\text{ pp}$, 20k CRN)* | 400 oyun: **78.5%** Gümüş+ · **0.16 ms** (batch=12) |
-| **Canavar Üçlüsü** (`canavar-uclusu`) | `YANKI` | 715 kanonik durum / 6.159 iç düğüm Exact Bellman DP | Saf JS (0 ağırlık) | Exact DP: **85.21%** Altın ($\le 16$ tur) · **100.00%** Gümüş+ · **15.910** tur *(50k CRN)* | 1k oyun: **85.3%** Altın · **100.0%** Gümüş+ · **15.921** tur |
+| **Fish Jigsaw** (`balik`) | `YABBY` | $2^{24}$ GPU Exact DP + True Dinkelbach ($\rho^* = 0.1350808$) $\rightarrow$ distilled ConvResNet ONNX + 180° TTA | 681.8 KB ONNX | **15.69** moves · **18.45%** Gold L · **133.27** op/1k *(N=2k, seed=42)* | N=300: **14.96 ± 0.33** moves · **18.0 ± 2.2%** Gold L · **141.7 ± 4.6** op/1k¹ |
+| **Okey Card** (`okey`) | `YANCI` | $S_3$ color-canonical ConvNet ONNX + Exact Endgame DP ($u \le 6/7$) + 1-ply CRN Expectimax | 1.74 MB ONNX | Deep: **12.60%** Gold ($\ge 400$) · **78.55%** Silver+ ($\ge 300$) · **326.45** avg *(N=2k, seed=42)* | N=100 (Fast): **77.0 ± 4.2%** Silver+ (`p_silver`) · **11.0 ± 3.1%** Gold (`p_gold`) |
+| **Catch the King** (`krali-yakala`) | `YARGI` | Exact $\binom{25}{3}=2{,}300$ triple Bayes + Shannon entropy + Hand-5 1D Knapsack DP + CRN rollout | Pure JS + Worker | Deep `p_gold`: **47.05%** Gold ($\ge 550$), **525.64** avg · `max`: **527.44** avg *(N=2k, seed=42)* | N=1k (Fast): **42.4 ± 1.6%** Gold · **515.9 ± 3.5** avg · **85.5 ± 1.1%** Silver+ |
+| **Seer Contest** (`kahin`) | `KÂHİN` | 323 canonical belief states + Exact Expectimax + 80-entry opening table | Pure JS + 1 KB JSON | NPC starts: **5.587** coins (**61.61%** win) · `K=5`: **69.61%** win *(N=100k CRN)* | N=1k: **5.592** coins (**60.8 ± 2.2%** win, NPC starts) · **5.078** combined |
+| **Yutnori** (`yutnori`) | `YAZGI` | 190,474-state layered Bellman MDP $\rightarrow$ distilled ONNX + 1-step exact lookahead | 1.70 MB ONNX | ONNX: **35.78%** Gold · **79.35%** Silver+ *(paired 20k CRN Exact MDP: 35.94% / 79.44%, gap **0.165 / 0.085 pp**)*² | N=400: **78.5 ± 2.1%** Silver+ (`onnx_silver`) · **34.0 ± 2.4%** Gold (`onnx_gold`) |
+| **Monster Trio** (`canavar-uclusu`) | `YANKI` | 715 canonical states / 6,159 intra-turn nodes Exact Bellman DP | Pure JS (0 weights) | Exact DP: **85.21%** Gold ($\le 16$ turns) · **100.00%** Silver+ · **15.910** turns *(N=50k CRN)* | N=1k: **85.3 ± 1.1%** Gold · **100.0%** Silver+ · **15.921** avg turns *(exact: 15.910)* |
 
-> Tüm matematiksel formülasyonlar, çapraz denetim & kalibrasyon günlüğü ve ayrıntılı tablolar için [docs/ALGORITHMS_AND_BENCHMARKS.md](docs/ALGORITHMS_AND_BENCHMARKS.md) dosyasına, makine-okunabilir özet için [web/llms.txt](web/llms.txt) ve [benchmarks/reproducible_summary.json](benchmarks/reproducible_summary.json) dosyalarına bakın.
+¹ *Balık Yapbozu (`14.96 ± 0.33` vs. `15.69`):* `run_benchmarks.py` averages **all** 300 completed games (no survivor bias). Because board moves have a heavy right tail ($\sigma \approx 5.65$), the 300-game 95% CI (`[14.32, 15.60]`) overlaps the exact analytical mean (`15.57`) and 2k-game mean (`15.69`) purely from finite-sample variance ($z = -1.85$).
+² *Yutnori (`0.165 pp` paired CRN vs. `36.35%` analytical root):* The analytical Exact MDP root is **36.35%** Gold / **79.30%** Silver+. On the paired 20k CRN trajectories (`seed=20261214`), Exact MDP scores **35.94%** Gold / **79.44%** Silver+ vs. ONNX **35.78%** / **79.35%** — a true paired distillation gap of **0.165 pp** (Gold) and **0.085 pp** (Silver+).
+
+> Full mathematical formulations, calibration logs, SHA-256 model checksums, and per-engine methodology are documented in [docs/ALGORITHMS_AND_BENCHMARKS.md](docs/ALGORITHMS_AND_BENCHMARKS.md) and [benchmarks/reproducible_summary.json](benchmarks/reproducible_summary.json).
 
 ---
 
-## Nasıl Kullanılır? Neye Göre Kullanılır?
+## Using the Solvers (Zero Install)
 
-### 1. Oyuncu Olarak (Tarayıcıda Sıfır Kurulum)
-Her çözücü iki mod sunar: **Çözücü Modu** (canlı oyunun yanında hamle önerisi almak için) ve **Oyun / Simülasyon Modu** (pratik yapmak ve karar kalitenizi ölçmek için).
+Open the **[Live Demo](https://yabby-2uh.pages.dev)** in any modern desktop or mobile browser. Every solver offers a **Solver Mode** (live companion alongside the game) and a **Play / Simulation Mode** (practice with move-quality feedback):
 
-- **Hedefe göre seçim yapın:**
-  - **Balık Yapbozu:** Uzun vadeli sandık/saat verimi için **Farm (`R - ρ*t`)**, tek tahtada maksimum ödül için **EV** modunu kullanın.
-  - **İmparatorluk Okeyi:** Hızlı tur için **Hızlı (0-Ply + Exact DP)**, kritik ellerde en yüksek kesinlik için **Derin Analiz (1-Ply Expectimax + u≤7 Exact DP)** modunu seçin; hedefi (`Altın ≥400`, `Gümüş ≥300`, `Maks Puan`, `500+`) sandık stratejinize göre belirleyin.
-  - **Kralı Yakala:** **Hızlı Mod** (<1 ms) seri farm içindir; **Derin Analiz (CRN Rollout)** yüksek skor/Altın Sandık kovalarken kritik turlarda açılır.
-  - **Kâhin Yarışması:** Uzun vadede en fazla jeton için **Maks. Jeton**, belirli eşik kovalıyorsanız **Hedef Jeton (`K=4..12`)** seçin. *(Siz başlarken Exchangeability Teoremi gereği tüm kartlar matematiksel olarak eşittir.)*
-  - **Yutnori:** 220+ Altın kupa için **Altın**, güvenli 150+ Gümüş+ için **Gümüş** hedefini seçin; motor hem **zar menüsü seçimini** hem **taş hamlesini** önerir.
-  - **Canavar Üçlüsü:** 16 tur altında Altın için **Altın**, ortalama tur sayısını düşürmek için **Min Tur** modunda açılan kartları klavyeden `1–9` ile girin.
-- **Hız için kısayollar:** Her çözücünün sol alt köşesinde klavye kısayol kartı bulunur (`Z`/Backspace geri al, `Esc` yeni oyun, `T` Ejderha Simya teması, `M` ses).
+- **Choose your objective per event:**
+  - **Fish Jigsaw (`YABBY`):** `Farm (R - ρ·t)` for maximum chests/hour over long sessions; `EV` for maximum single-board payout.
+  - **Okey Card (`YANCI`):** `Fast (0-Ply + Exact DP)` for quick turns; `Deep (1-Ply Expectimax + u≤7 Exact DP)` for critical hands (`Gold ≥400`, `Silver ≥300`, `Max Score`, `500+`).
+  - **Catch the King (`YARGI`):** `Fast` (<1 ms) for rapid farming; `Deep (CRN Rollout)` on high-stakes Gold Chest turns.
+  - **Seer Contest (`KÂHİN`):** `Max Coins` for long-run coin yield or `Target Coins (K=4..12)` for threshold chasing. *(When the player starts, all 9 cards are mathematically equivalent by the Exchangeability Theorem.)*
+  - **Yutnori (`YAZGI`):** `Gold` (220+) or `Silver` (150+); recommends both the **dice menu boost** and the **piece move**.
+  - **Monster Trio (`YANKI`):** `Gold` ($\le 16$ turns) or `Min Turns`; enter revealed cards via keyboard keys `1–9`.
+- **Keyboard shortcuts:** Displayed in the bottom-left dock of every solver (`Z`/Backspace undo, `Esc` new game, `T` Alchemy theme, `M` audio).
 
-### 2. Geliştirici / Araştırmacı Olarak (Yerel Çalıştırma & Doğrulama)
+---
 
-```powershell
-# 1. Kurulum
-python -m venv venv
-.\venv\Scripts\activate
+## Local Development & Verification
+
+### 1. Install Dependencies
+
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+# Optional: install CPU-only PyTorch first to avoid pulling multi-GB CUDA wheels
+pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2.0"
 pip install -r requirements.txt
+```
 
-# 2. Tüm birim ve site bütünlüğü testlerini çalıştır (68 test)
-pytest -q
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-# 3. Statik manifest, asset, _headers ve Python-JS 1:1 senkron doğrulaması
+> **Optional dependency groups (`pyproject.toml`):** If you only need lightweight ONNX inference without PyTorch, use `pip install -e ".[eval]"`. Available extras: `[eval]`, `[train]`, `[dev]`.
+
+### 2. Run Tests, Linting & Benchmarks
+
+```bash
+# 1. Static manifest, asset, _headers, and Python-JS constant sync validator
 python scripts/validate_site.py
 
-# 4. 6 motorun tamamında tek-komutlu tekrarlanabilir benchmark (~45 sn)
+# 2. Full unit test suite + live Node.js <-> Python runtime parity tests
+pytest -q
+
+# 3. Linting
+ruff check engines scripts tests
+
+# 4. Reproducible 6-engine benchmark runner (updates benchmarks/reproducible_summary.json)
 python scripts/run_benchmarks.py --mode quick
-# Daha geniş örneklem için:
+# Larger sample sizes:
 python scripts/run_benchmarks.py --mode full
 
-# 5. Yerel web önizleme sunucusu (http://localhost:8080/)
+# 5. Local static preview server (http://localhost:8080/)
 python scripts/serve_local.py
 ```
 
-### 3. Katkıcı Olarak (Yeni Etkinlik Ekleme)
-Proje **tek gerçek kaynak (`web/shared/events.js`)** ve **eşit derinlik (`web/events/<slug>/index.html`)** mimarisiyle tasarlanmıştır. Yeni bir Metin2 etkinliği eklerken eski çözücü sayfalarına dokunulmaz. Tüm kurallar ve 6 adımlı checklist [AGENTS.md](AGENTS.md) içindedir.
-
 ---
 
-## Klasör Yapısı
+## Repository Layout
 
 ```text
 .
-├── AGENTS.md                           # Mimari anayasa, Solver Contract & yeni etkinlik checklist'i
-├── README.md                           # Proje özeti, kullanım rehberi ve benchmark tablosu
-├── LICENSE                             # MIT lisansı (yalnızca özgün kod, dokümantasyon ve ONNX modelleri)
-├── THIRD_PARTY_NOTICES.md              # Lisans kapsamı & üçüncü taraf oyun varlıkları bildirimi
-├── requirements.txt                    # Python bağımlılıkları (numpy, onnxruntime, pytest, opencv-python-headless, mss, torch)
+├── .github/workflows/ci.yml            # Automated CI: Ruff, validate_site, Pytest + Node parity, HTTP 200 smoke
+├── LICENSE                             # MIT License (original code, docs, original graphics, ONNX models)
+├── THIRD_PARTY_NOTICES.md              # Explicit license scope & third-party game icon exclusions
+├── pyproject.toml                      # Project metadata, optional extras ([eval]/[train]/[dev]), Ruff config
+├── requirements.txt                    # Core test & inference dependencies (numpy, onnxruntime, pytest, torch)
+├── CHANGELOG.md                        # Version history
+├── CONTRIBUTING.md                     # Setup, verification checklist, and contributor guidelines
 ├── benchmarks/
-│   └── reproducible_summary.json       # scripts/run_benchmarks.py ile üretilen tekrarlanabilir kanıt
+│   └── reproducible_summary.json       # Fixed-seed reproducible results (± SE) & ONNX SHA-256 checksums
 ├── docs/
-│   └── ALGORITHMS_AND_BENCHMARKS.md    # Matematiksel formülasyonlar & çapraz denetim günlüğü
-├── engines/                            # Her etkinlik için bağımsız Python referans motorları
-│   ├── balik/                          # shapes.py, dp_solver/, distill/
-│   ├── okey/                           # rules.py, model.py, endgame_dp.py, calibration.py, train_rl.py, benchmark_hybrid.py
-│   ├── krali_yakala/                   # rules.py, solver.py, optimize.py, benchmark.py, best_weights.json
-│   ├── kahin/                          # rules.py, belief.py, solver.py, benchmark.py
-│   ├── yutnori/                        # rules.py, pc_ai.py, solver.py, model.py, train_distill.py, onnx_eval.py, prob_config.json
-│   └── canavar_uclusu/                 # rules.py, solver.py, benchmark.py
-├── scripts/
-│   ├── run_benchmarks.py               # 6 motor tek-komutlu tekrarlanabilir benchmark runner
-│   ├── validate_site.py                # Manifest, asset, _headers ve Python-JS 1:1 senkron denetçisi
-│   └── serve_local.py                  # web/ kökünü yerelde sunar
-├── tests/                              # 68 otomatik test (motorlar + test_site_integrity.py)
-└── web/                                # TEK Cloudflare Pages statik yayın kökü
-    ├── index.html                      # Ana vitrin (JSON-LD SEO + events.js'ten dinamik)
-    ├── llms.txt                        # LLM & AI-Search makine-okunabilir teknik özet
-    ├── robots.txt                      # Arama motoru erişim tanımı
-    ├── _headers                        # /events/:slug/*.onnx immutable önbellek (BOM'suz, COEP/COOP yok)
+│   ├── ALGORITHMS_AND_BENCHMARKS.md    # Mathematical formulations, audit log, compute budgets & benchmarks
+│   └── screenshots/                    # UI screenshots
+├── engines/                            # Independent Python reference engines (balik, okey, krali_yakala, kahin, yutnori, canavar_uclusu)
+├── scripts/                            # run_benchmarks.py, validate_site.py, serve_local.py
+├── tests/                              # Unit tests, site integrity checks, and Node.js <-> Python parity tests
+└── web/                                # Self-contained static publish root (Cloudflare Pages)
+    ├── index.html                      # Landing showcase (driven by shared/events.js)
+    ├── _headers                        # /events/:slug/*.onnx immutable cache headers (UTF-8 no BOM, no COEP/COOP)
     ├── shared/                         # events.js, hub.*, solver-theme.*, favicon.svg, assets/
-    └── events/<slug>/                  # Eşit derinlikli 6 çözücü (+ .onnx / .worker.js / engine.js)
+    └── events/<slug>/                  # 6 equal-depth solvers (+ .onnx / .worker.js / engine.js)
 ```
 
-> **Not — Büyük Tablo Dosyaları:** `engines/balik/dp_solver/tablebase/*.npy` (~2.7 GB GPU tablebase) ve `.pth`/`.npz` eğitim ara çıktıları GitHub dosya boyutu limitleri nedeniyle `.gitignore` içindedir; istenirse `engines/balik/dp_solver/solve_dp.py` ve ilgili eğitim scriptleriyle deterministik olarak yeniden üretilebilir. Yayınlanan web modelleri (`web/events/*/*.onnx`, her biri `< 1.8 MB`) doğrudan repoda yer alır.
+> **Large Tablebase & Checkpoint Note:** Large local training outputs (`engines/balik/dp_solver/tablebase/*.npy`, ~2.7 GB, and `.pth`/`.npz` checkpoints) are gitignored due to GitHub file size limits. They can be regenerated deterministically (`engines/balik/dp_solver/solve_dp.py` requires ~8–12 GB VRAM and completes in ~2–5 minutes on a consumer CUDA GPU). All production browser models (`web/events/*/*.onnx`, each `< 1.8 MB`) are tracked directly in the repository with SHA-256 checksums in `benchmarks/reproducible_summary.json`.
 
 ---
 
-## Canlı Yayın (Cloudflare Pages)
+## Deployment & Contributing
 
-`web/` klasörü kendi kendine tamamen yeterlidir (kök-dışı hiçbir referans barındırmaz):
-
-```bash
-npx wrangler pages deploy web --project-name=wiki2 --branch=main
-```
+- **Static deployment (`web/`):** The `web/` directory is completely self-contained and can be deployed directly to Cloudflare Pages (either via Git integration with build output directory `web`, or manually via `npx wrangler pages deploy web --project-name=wiki2 --branch=main`).
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and PR requirements. Architectural invariants and the 6-step new-event contract are documented in [AGENTS.md](AGENTS.md).
 
 ---
 
-## Lisans & Üçüncü Taraf Varlıklar
+## License & Third-Party Assets
 
-- Bu depodaki **özgün kaynak kodlar, dokümantasyon, testler, özel görseller** (`favicon.svg`, `bg-sanctuary.webp`) ve **eğitilmiş ONNX modelleri** (`web/events/*/*.onnx`) [MIT Lisansı](LICENSE) ile lisanslanmıştır.
-- `web/shared/assets/wiki/` altındaki **62 adet Metin2 oyun/wiki görseli** **MIT lisansı kapsamı dışındadır**; ilgili görsel ve marka hakları **Webzen Inc. / Gameforge 4D GmbH**’ye aittir. Ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.
+- Original **source code, documentation, tests, original graphics** (`favicon.svg`, `bg-sanctuary.webp`), and **trained ONNX models** (`web/events/*/*.onnx`) are licensed under the [MIT License](LICENSE).
+- The **62 Metin2 game/wiki icons** under `web/shared/assets/wiki/` are **excluded from the MIT License**; all trademarks and visual rights belong to **Webzen Inc. / Gameforge 4D GmbH**. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details.

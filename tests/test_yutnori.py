@@ -15,8 +15,6 @@ from engines.yutnori.rules import (
     NEXT_POS,
     NUM_ROLLS,
     ROLL_BACKDO,
-    ROLL_DO,
-    ROLL_GAE,
     ROLL_GEOL,
     ROLL_MO,
     ROLL_YUT,
@@ -241,10 +239,8 @@ def test_onnx_vs_exact_mdp_mae_and_policy_agreement() -> None:
     silver_tbl = solver.solve("silver")
 
     # Sample 200 reachable states from simulated trajectories
-    from engines.yutnori.pc_ai import choose_pc_action
     from engines.yutnori.rules import (
         EXTRA_ROLLS,
-        apply_move,
         get_legal_actions,
         get_pc_probs,
         get_player_probs,

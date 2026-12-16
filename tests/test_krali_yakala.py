@@ -5,7 +5,6 @@ from __future__ import annotations
 from itertools import combinations
 from typing import List, Optional
 
-import pytest
 
 from engines.krali_yakala.rules import (
     ALL_TRIPLES,
@@ -18,7 +17,6 @@ from engines.krali_yakala.rules import (
     ExactBeliefEngine,
     GameState,
     Mulberry32,
-    apply_observation,
     bingo_bonus_on_capture,
     chest_tier,
     generate_board,

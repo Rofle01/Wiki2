@@ -10,11 +10,9 @@ from typing import Tuple
 import numpy as np
 import onnx
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 
 from .benchmark import (
-    _backdo_ambush_menu,
     _extract_policy_tables,
     _furthest_piece_action,
     _heuristic_basic_menu,

@@ -12,6 +12,7 @@ import torch
 from .pc_ai import _DIST_TO_FINISH, _action_src_dst, choose_pc_action
 from .rules import (
     EXTRA_ROLLS,
+    FINISH,
     HOME,
     NUM_ROLLS,
     ROLL_BACKDO,
