@@ -1,7 +1,11 @@
-# Core numerical & inference stack (for running engines, tests, and benchmarks)
+# Core numerical, inference, vision & test stack
 numpy>=1.26.0
 onnxruntime>=1.18.0
 pytest>=8.0.0
+opencv-python-headless>=4.9.0
+mss>=9.0.1
 
-# Optional: GPU DP tablebase generation, distillation & RL training
+# PyTorch (required by DP/RL/MDP unit tests, tablebase generation & distillation)
+# On CPU-only CI runners, install CPU wheels first to avoid pulling multi-GB CUDA libs:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch
 torch>=2.2.0

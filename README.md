@@ -72,7 +72,9 @@ Proje **tek gerçek kaynak (`web/shared/events.js`)** ve **eşit derinlik (`web/
 .
 ├── AGENTS.md                           # Mimari anayasa, Solver Contract & yeni etkinlik checklist'i
 ├── README.md                           # Proje özeti, kullanım rehberi ve benchmark tablosu
-├── requirements.txt                    # Python bağımlılıkları (numpy, onnxruntime, pytest, torch)
+├── LICENSE                             # MIT lisansı (yalnızca özgün kod, dokümantasyon ve ONNX modelleri)
+├── THIRD_PARTY_NOTICES.md              # Lisans kapsamı & üçüncü taraf oyun varlıkları bildirimi
+├── requirements.txt                    # Python bağımlılıkları (numpy, onnxruntime, pytest, opencv-python-headless, mss, torch)
 ├── benchmarks/
 │   └── reproducible_summary.json       # scripts/run_benchmarks.py ile üretilen tekrarlanabilir kanıt
 ├── docs/
@@ -109,3 +111,10 @@ Proje **tek gerçek kaynak (`web/shared/events.js`)** ve **eşit derinlik (`web/
 ```bash
 npx wrangler pages deploy web --project-name=wiki2 --branch=main
 ```
+
+---
+
+## Lisans & Üçüncü Taraf Varlıklar
+
+- Bu depodaki **özgün kaynak kodlar, dokümantasyon, testler, özel görseller** (`favicon.svg`, `bg-sanctuary.webp`) ve **eğitilmiş ONNX modelleri** (`web/events/*/*.onnx`) [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+- `web/shared/assets/wiki/` altındaki **62 adet Metin2 oyun/wiki görseli** **MIT lisansı kapsamı dışındadır**; ilgili görsel ve marka hakları **Webzen Inc. / Gameforge 4D GmbH**’ye aittir. Ayrıntılar için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.

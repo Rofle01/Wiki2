@@ -17,13 +17,14 @@ def test_180_degree_symmetry_invariance():
     boards = rng.integers(0, FULL_BOARD, size=500, dtype=np.uint32)
     boards_rot = rot180_bitmask_np(boards)
 
-    # 1. Exact DP uint16 symmetry check
+    # 1. Exact DP uint16 symmetry check (when local ~2.7 GB tablebase is present)
     e_dp = BalikStockfishEngine(prefer_exact_dp=True, objective="renewal")
-    for t in (0, 5, 15):
-        v1 = dequantize_u16(e_dp.V_ren_u16[t, boards], *QUANT_RANGES["V_renewal"])
-        v2 = dequantize_u16(e_dp.V_ren_u16[t, boards_rot], *QUANT_RANGES["V_renewal"])
-        max_diff = float(np.max(np.abs(v1 - v2)))
-        assert max_diff < 5e-4, f"Exact DP symmetry diff {max_diff} >= 5e-4 at t={t}"
+    if e_dp.use_exact and e_dp.V_ren_u16 is not None:
+        for t in (0, 5, 15):
+            v1 = dequantize_u16(e_dp.V_ren_u16[t, boards], *QUANT_RANGES["V_renewal"])
+            v2 = dequantize_u16(e_dp.V_ren_u16[t, boards_rot], *QUANT_RANGES["V_renewal"])
+            max_diff = float(np.max(np.abs(v1 - v2)))
+            assert max_diff < 5e-4, f"Exact DP symmetry diff {max_diff} >= 5e-4 at t={t}"
 
     # 2. ONNX TTA symmetry check
     e_onnx = BalikStockfishEngine(prefer_exact_dp=False, objective="renewal", use_tta=True)
@@ -47,6 +48,8 @@ def test_onnx_only_game_review_tracker_blunders(objective, step_t):
 def test_deluxe_timing_empty_and_endgame():
     """evaluate_deluxe_timing returns sensible marginal_gain on empty board and 2x3-cavity endgame board."""
     e_dp = BalikStockfishEngine(prefer_exact_dp=True, objective="renewal")
+    if not (e_dp.use_exact and e_dp.V_ren_del_u16 is not None and e_dp.E_del_u16 is not None):
+        pytest.skip("Local Balik DP tablebase (.npy) not present; run engines/balik/dp_solver/solve_dp.py to enable.")
 
     # 1. Empty board at t=0
     res_empty = e_dp.evaluate_deluxe_timing(board=0, step_t=0)

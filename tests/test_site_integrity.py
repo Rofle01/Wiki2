@@ -54,8 +54,10 @@ def test_krali_yakala_weights_exact_sync():
 
 def test_no_legacy_nexus_folder_at_root():
     assert not (PROJECT_ROOT / "nexus").exists()
-    assert (PROJECT_ROOT / "_archive" / "pre_unify_refactor" / "nexus").is_dir()
-    assert (PROJECT_ROOT / "_archive" / "pre_unify_refactor" / "web").is_dir()
+    archive_dir = PROJECT_ROOT / "_archive"
+    if archive_dir.is_dir():
+        assert (archive_dir / "pre_unify_refactor" / "nexus").is_dir()
+        assert (archive_dir / "pre_unify_refactor" / "web").is_dir()
 
 
 def test_roadmap_manifest_integrity():
